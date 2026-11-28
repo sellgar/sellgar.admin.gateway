@@ -55,7 +55,7 @@ cookie/session auth, CORS, guards и общий exception filter.
 
 ## Проверка
 
-Основная проверка: `yarn workspace @gateway/admin run build`.
+Основная проверка из `code/`: `yarn build:deployment`.
 
 Для auth/session unit-тестов: `yarn workspace @gateway/admin test --runInBand`.
 
@@ -131,3 +131,12 @@ BFF не рассчитывает собственный диапазон. Store
 - Отдельный Docker target `tests` и job `unit` обязательны; сборка и деплой зависят от успешных юнит-тестов.
 - Миграционного образа и job нет.
 - CI/CD и конфигурация описаны в разделе «CI и доставка» README. Python/smoke wrappers удалены; команды Helm/kubectl видны в общих workflows.
+
+## Заказы
+
+- `api/order_srv/v1` открывает только административный `/v1/orders`: список, карточку, POST reduce/cancel/fulfill/return/restock/refund. Buyer capability и клиентская сессия не заменяют Admin auth.
+- Все сотрудники, допущенные в Admin, могут управлять заказами/возвратами по прямому решению пользователя. Автор берётся только из проверенного `request.user.uuid`. Роли Identity не меняются.
+- HTTP команды принимают стабильный клиентский commandId, expectedVersion, reason и при необходимости quantities. Gateway не генерирует новый ключ повтора и не принимает денежную сумму от UI. Order определяет последствия и возвращает актуальную карточку/операции.
+- Ответы Orders помечаются `Cache-Control: no-store`: контакты и расчёты не кешируются HTTP-клиентом/прокси.
+- `management` содержит серверные текущие количества, subtotal и итоги; `operations` доступны только административной карточке. Личные capability/access hashes не публикуются.
+- Обязательная очередь: `AMQP_ORDER_SRV_COMMAND_QUEUE`; dev Helm values используют `order_srv.command.queue`, как Order service. Бизнес-данные и FSM принадлежат Order, резерв — Store, денежные операции — Payment.
