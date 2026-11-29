@@ -140,3 +140,7 @@ BFF не рассчитывает собственный диапазон. Store
 - Ответы Orders помечаются `Cache-Control: no-store`: контакты и расчёты не кешируются HTTP-клиентом/прокси.
 - `management` содержит серверные текущие количества, subtotal и итоги; `operations` доступны только административной карточке. Личные capability/access hashes не публикуются.
 - Обязательная очередь: `AMQP_ORDER_SRV_COMMAND_QUEUE`; dev Helm values используют `order_srv.command.queue`, как Order service. Бизнес-данные и FSM принадлежат Order, резерв — Store, денежные операции — Payment.
+
+- OrderEntity передаёт и внутренний `uuid`, и публичный `externalUuid` вида
+  `7K3M-9R2D`. Admin-маршруты и команды остаются на UUID; поиск по внешнему номеру
+  выполняет Order service.

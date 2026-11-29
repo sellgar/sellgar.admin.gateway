@@ -24,6 +24,7 @@ describe('Admin Order HTTP boundary', () => {
   const now = new Date().toISOString();
   const order = {
     uuid,
+    externalUuid: '7K3M-9R2D',
     version: '9007199254740993',
     status: 'paid',
     snapshotVersion: 1,
