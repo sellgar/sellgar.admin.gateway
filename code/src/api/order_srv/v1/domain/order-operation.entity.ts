@@ -5,7 +5,7 @@ import { OrderOperationItemEntity } from './order-operation-item.entity';
 
 export class OrderOperationEntity {
   @Expose() @IsUUID() uuid: string;
-  @Expose() @IsIn(['reduce', 'cancel', 'fulfill', 'return', 'restock', 'refund']) kind: string;
+  @Expose() @IsIn(['adjust', 'reduce', 'cancel', 'fulfill', 'return', 'restock', 'refund']) kind: string;
   @Expose() @IsIn(['processing', 'completed', 'failed']) status: string;
   @Expose() @IsUUID() actorUuid: string;
   @Expose() @IsIn(['staff', 'customer']) actorType: 'staff' | 'customer';

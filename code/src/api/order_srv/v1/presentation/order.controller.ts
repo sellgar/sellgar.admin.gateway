@@ -36,6 +36,21 @@ export class OrderController {
   }
 
   @Header('Cache-Control', 'no-store')
+  @Post(':uuid/adjust')
+  adjust(
+    @Param('uuid', ParseUUIDPipe) orderUuid: string,
+    @Body() input: OrderItemsCommandDto,
+    @Req() request: Request & { user?: { uuid: string } },
+  ) {
+    if (!request.user?.uuid) throw new UnauthorizedException();
+    return this.orders.request(
+      'order.admin.adjust',
+      { ...input, orderUuid, actorUuid: request.user.uuid },
+      OrderDetailEntity,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
   @Post(':uuid/reduce')
   reduce(
     @Param('uuid', ParseUUIDPipe) orderUuid: string,

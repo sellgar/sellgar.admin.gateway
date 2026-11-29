@@ -136,7 +136,7 @@ describe('Admin Order HTTP boundary', () => {
     expect(response.body.items[0]).not.toHaveProperty('accessTokenHash');
     expect(response.body.items[0].management.currentTotal).toBe('120.00');
   });
-  it.each(['reduce', 'cancel', 'fulfill', 'return', 'restock', 'refund'])(
+  it.each(['adjust', 'reduce', 'cancel', 'fulfill', 'return', 'restock', 'refund'])(
     'sends %s with the verified actor and stable command ID, never client money',
     async (kind) => {
       const commandId = randomUUID();
@@ -146,7 +146,9 @@ describe('Admin Order HTTP boundary', () => {
         reason: '  По просьбе покупателя  ',
         actorUuid: randomUUID(),
         amount: '999.00',
-        ...(['reduce', 'fulfill', 'return', 'restock'].includes(kind) ? { items: [{ recordUuid, quantity: 1 }] } : {}),
+        ...(['adjust', 'reduce', 'fulfill', 'return', 'restock'].includes(kind)
+          ? { items: [{ recordUuid, quantity: 1 }] }
+          : {}),
       };
       for (let retry = 0; retry < 2; retry++)
         await request(app.getHttpServer())
