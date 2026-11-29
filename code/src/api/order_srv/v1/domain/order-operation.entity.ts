@@ -8,6 +8,7 @@ export class OrderOperationEntity {
   @Expose() @IsIn(['reduce', 'cancel', 'fulfill', 'return', 'restock', 'refund']) kind: string;
   @Expose() @IsIn(['processing', 'completed', 'failed']) status: string;
   @Expose() @IsUUID() actorUuid: string;
+  @Expose() @IsIn(['staff', 'customer']) actorType: 'staff' | 'customer';
   @Expose() @IsString() reason: string;
   @Expose() @Matches(/^\d+\.\d{2}$/) amount: string;
   @Expose()
