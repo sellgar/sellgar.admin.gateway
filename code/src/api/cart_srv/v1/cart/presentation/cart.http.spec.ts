@@ -12,11 +12,13 @@ import { SessionAuthGuard } from '@/api/identity_srv/helpers/session-auth/guards
 import { AllExceptionsFilter } from '@/common/exceptions/all-exception.filter';
 
 import { ApiCartV1Module } from '../../api.module';
+import { OwnerGateway } from '../../../../identity_srv/api/owner/gateway/owner.gateway';
 import { CART_COMMAND_SERVICE } from '../../shared/cart-service.constants';
 
 describe('Admin Cart HTTP branch', () => {
   let app: INestApplication;
   const send = jest.fn();
+  const getOwner = jest.fn();
   const uuid = randomUUID(),
     shopUuid = randomUUID(),
     ownerUuid = randomUUID(),
@@ -71,6 +73,8 @@ describe('Admin Cart HTTP branch', () => {
     const module = await Test.createTestingModule({
       imports: [ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }), ApiCartV1Module],
     })
+      .overrideProvider(OwnerGateway)
+      .useValue({ get: getOwner })
       .overrideProvider(CART_COMMAND_SERVICE)
       .useValue({ send })
       .compile();
@@ -95,6 +99,7 @@ describe('Admin Cart HTTP branch', () => {
   });
 
   beforeEach(() => {
+    getOwner.mockReset().mockResolvedValue({ kind: 'guest', user: null });
     send
       .mockReset()
       .mockImplementation(({ cmd }) =>
@@ -129,6 +134,19 @@ describe('Admin Cart HTTP branch', () => {
     expect(result.body.secret).toBeUndefined();
     expect(result.body.items[0].internal).toBeUndefined();
     expect(result.body.items[0].ownerUuid).toBe(ownerUuid);
+    expect(getOwner).not.toHaveBeenCalled();
+  });
+
+  it('returns account details as part of the same card request', async () => {
+    const owner = { kind: 'user', user: { login: 'buyer', name: null, surname: null, patronymic: null } };
+    getOwner.mockResolvedValue(owner);
+    const result = await request(app.getHttpServer())
+      .get(`/v1/carts/${uuid}`)
+      .set('Cookie', 'admin.sid=test')
+      .expect(200);
+    expect(result.headers['cache-control']).toBe('no-store');
+    expect(result.body.owner).toEqual(owner);
+    expect(getOwner).toHaveBeenCalledWith(ownerUuid);
   });
 
   it('reads the full card with exact money and nullable projection fields', async () => {
@@ -138,7 +156,13 @@ describe('Admin Cart HTTP branch', () => {
       .expect(200);
     const { sourceVersion: _shopVersion, ...shop } = cart.shop;
     const { checkoutUuid: _checkout, sourceVersions: _sources, available, ...item } = cart.items[0];
-    expect(result.body).toEqual({ ...cart, shop, items: [{ ...item, availableQuantity: available }] });
+    expect(result.body).toEqual({
+      ...cart,
+      shop,
+      items: [{ ...item, availableQuantity: available }],
+      owner: { kind: 'guest', user: null },
+    });
+    expect(getOwner).toHaveBeenCalledWith(ownerUuid);
     expect(send).toHaveBeenCalledWith({ cmd: 'cart.admin.getByUuid' }, { uuid });
   });
 

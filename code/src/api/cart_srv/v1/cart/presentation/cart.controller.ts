@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 
 import { CartService } from '../application/cart.service';
 import { GetAllCartsDto } from './dto/get-all-carts.dto';
@@ -14,6 +14,7 @@ export class CartController {
   }
 
   @Get(':uuid')
+  @Header('Cache-Control', 'no-store')
   getByUuid(@Param('uuid', ParseUUIDPipe) uuid: string) {
     return this.carts.getByUuid(uuid);
   }

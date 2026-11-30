@@ -112,6 +112,11 @@ POST `/:uuid/items`, PATCH/DELETE `/:uuid/items/:recordUuid` вызывают т
 Gateway добавляет idempotencyKey внутренней RMQ-команде; в HTTP body ключа нет.
 PATCH/DELETE требуют version строки.
 Checkout, завершение оформления и закрытие владельца через HTTP не открываются.
+Карточка дополнительно содержит owner из внутренней query identity.owner.get:
+тип владельца определяет Identity, gateway валидирует только разрешённые поля
+логина/ФИО. Неизвестный владелец не считается гостем; сбой Identity возвращает
+ошибку. Список и mutations Identity не вызывают. Карточка имеет Cache-Control:
+no-store; публичных Identity endpoints и изменений Cart service нет.
 
 ## Порядок учётных записей
 

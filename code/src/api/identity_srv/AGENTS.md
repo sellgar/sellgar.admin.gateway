@@ -7,7 +7,7 @@
 - `identity-srv.module.ts` - подключение identity API modules и RMQ client.
 - `api/*` - внешний HTTP/RMQ adapter contract по доменным срезам identity:
   `auth`, `session`, `profile`, `user`, `role`, `permission`, `token`,
-  `sign-up`.
+  `sign-up`, `owner`. owner — внутренний RMQ adapter, без HTTP controller.
 - `helpers/session-auth` - gateway-side session auth infrastructure:
   decorators, guard, cookie helper и построение session context.
 

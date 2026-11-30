@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { CartService } from './application/cart.service';
 import { CartController } from './presentation/cart.controller';
+import { OwnerModule } from '../../../identity_srv/api/owner/owner.module';
 
-@Module({ controllers: [CartController], providers: [CartService] })
+@Module({ imports: [OwnerModule], controllers: [CartController], providers: [CartService] })
 export class CartModule {}
