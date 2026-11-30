@@ -4,6 +4,8 @@ import { Injectable } from '@nestjs/common';
 import { CartServiceClient } from '../../shared/cart-service.client';
 import { CartServiceCommand } from '../../shared/cart-service.constants';
 import { CartEntity } from '../domain/cart.entity';
+import { CartListItemEntity } from '../domain/cart-list-item.entity';
+import { CartListPageEntity } from '../domain/cart-list-page.entity';
 import { CartReviewEntity } from '../domain/cart-review.entity';
 import { OwnerGateway } from '../../../../identity_srv/api/owner/gateway/owner.gateway';
 import { CartPageEntity } from '../domain/cart-page.entity';
@@ -18,8 +20,15 @@ export class CartService {
     private readonly owners: OwnerGateway,
   ) {}
 
-  getAll(query: GetAllCartsDto) {
-    return this.client.request(CartServiceCommand.getAll, query, CartPageEntity);
+  async getAll(query: GetAllCartsDto): Promise<CartListPageEntity> {
+    const page = await this.client.request(CartServiceCommand.getAll, query, CartPageEntity);
+    const owners = await this.owners.getMany(page.items.map((cart) => cart.ownerUuid));
+    return Object.assign(new CartListPageEntity(), {
+      items: page.items.map((cart) =>
+        Object.assign(new CartListItemEntity(), cart, { owner: owners.get(cart.ownerUuid)! }),
+      ),
+      meta: page.meta,
+    });
   }
 
   async getByUuid(uuid: string): Promise<CartReviewEntity> {

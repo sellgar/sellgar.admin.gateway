@@ -114,9 +114,10 @@ PATCH/DELETE требуют version строки.
 Checkout, завершение оформления и закрытие владельца через HTTP не открываются.
 Карточка дополнительно содержит owner из внутренней query identity.owner.get:
 тип владельца определяет Identity, gateway валидирует только разрешённые поля
-логина/ФИО. Неизвестный владелец не считается гостем; сбой Identity возвращает
-ошибку. Список и mutations Identity не вызывают. Карточка имеет Cache-Control:
-no-store; публичных Identity endpoints и изменений Cart service нет.
+логина/ФИО и optional nullable expiresAt гостя. Срок задаёт Identity; gateway его не рассчитывает. Неизвестный владелец не считается гостем; сбой Identity возвращает
+ошибку. Список получает сведения владельцев одной порции через один вызов identity.owner.getMany,
+без запросов по строкам. Карточка использует identity.owner.get. Mutations Identity
+не вызывают. Список и карточка имеют Cache-Control: no-store; публичных Identity endpoints и изменений Cart service нет.
 
 ## Порядок учётных записей
 

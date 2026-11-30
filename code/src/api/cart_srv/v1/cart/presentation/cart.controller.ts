@@ -9,6 +9,7 @@ export class CartController {
   constructor(private readonly carts: CartService) {}
 
   @Get()
+  @Header('Cache-Control', 'no-store')
   getAll(@Query() query: GetAllCartsDto) {
     return this.carts.getAll(query);
   }

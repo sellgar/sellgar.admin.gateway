@@ -19,6 +19,7 @@ describe('Admin Cart HTTP branch', () => {
   let app: INestApplication;
   const send = jest.fn();
   const getOwner = jest.fn();
+  const getOwners = jest.fn();
   const uuid = randomUUID(),
     shopUuid = randomUUID(),
     ownerUuid = randomUUID(),
@@ -74,7 +75,7 @@ describe('Admin Cart HTTP branch', () => {
       imports: [ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }), ApiCartV1Module],
     })
       .overrideProvider(OwnerGateway)
-      .useValue({ get: getOwner })
+      .useValue({ get: getOwner, getMany: getOwners })
       .overrideProvider(CART_COMMAND_SERVICE)
       .useValue({ send })
       .compile();
@@ -100,6 +101,7 @@ describe('Admin Cart HTTP branch', () => {
 
   beforeEach(() => {
     getOwner.mockReset().mockResolvedValue({ kind: 'guest', user: null });
+    getOwners.mockReset().mockResolvedValue(new Map([[ownerUuid, { kind: 'guest', user: null }]]));
     send
       .mockReset()
       .mockImplementation(({ cmd }) =>
@@ -135,6 +137,9 @@ describe('Admin Cart HTTP branch', () => {
     expect(result.body.items[0].internal).toBeUndefined();
     expect(result.body.items[0].ownerUuid).toBe(ownerUuid);
     expect(getOwner).not.toHaveBeenCalled();
+    expect(getOwners).toHaveBeenCalledWith([ownerUuid]);
+    expect(result.body.items[0].owner).toEqual({ kind: 'guest', user: null });
+    expect(result.headers['cache-control']).toBe('no-store');
   });
 
   it('returns account details as part of the same card request', async () => {
