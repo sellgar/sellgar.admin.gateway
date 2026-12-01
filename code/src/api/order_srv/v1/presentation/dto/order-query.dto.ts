@@ -17,6 +17,8 @@ export class OrderQueryDto extends CursorQueryDto {
     'expired',
     'cancelled',
     'completed',
+    'partially_returned',
+    'returned',
   ])
   status?: string;
   @IsOptional() @IsString() @MaxLength(256) search?: string;

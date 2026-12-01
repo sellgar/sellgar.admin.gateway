@@ -136,6 +136,17 @@ describe('Admin Order HTTP boundary', () => {
     expect(response.body.items[0]).not.toHaveProperty('accessTokenHash');
     expect(response.body.items[0].management.currentTotal).toBe('120.00');
   });
+  it.each(['partially_returned', 'returned'])('passes the %s filter and response status', async (status) => {
+    send.mockReturnValue(of({ items: [{ ...order, status }], meta: { nextToken: null } }));
+    const response = await request(app.getHttpServer())
+      .get('/v1/orders')
+      .query({ status, limit: 20 })
+      .set('cookie', 'admin.sid=test')
+      .expect(200);
+    expect(response.body.items[0].status).toBe(status);
+    expect(send).toHaveBeenCalledWith({ cmd: 'order.admin.getAll' }, expect.objectContaining({ status }));
+  });
+
   it.each(['adjust', 'reduce', 'cancel', 'fulfill', 'return', 'restock', 'refund'])(
     'sends %s with the verified actor and stable command ID, never client money',
     async (kind) => {
