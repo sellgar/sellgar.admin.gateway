@@ -89,6 +89,8 @@ productStatus, productShowing, variantStatus, variantShowing, quantityMin/Max,
 reservedMin/Max, availableMin/Max. HTTP DTO строго преобразует true/false и целые
 числа; проверяет статусы, границы и min <= max. Тот же query передается в Store.
 Текстовый search — только FTS по согласованным полям, без ILIKE/LIKE.
+Списочный query также передаёт `sortBy=name|price|createdAt|updatedAt` и `sortDirection=asc|desc`;
+другие значения отклоняются. Порядок и cursor определяет Store, gateway не сортирует ответ.
 Обычные ответы исключают архив на стороне Store. Неархивный Store Product может
 содержать offers=[] после SQL-отбора; read Entity принимает пустую коллекцию.
 Ограничение минимум одного предложения относится к команде создания, а не к чтению.
@@ -154,3 +156,6 @@ BFF не рассчитывает собственный диапазон. Store
 - `POST /v1/orders/:uuid/adjust` передаёт полный целевой набор количеств Order.
   Увеличение/уменьшение до оплаты разрешает только FSM владельца. `reduce` остаётся
   отказом от оплаченных, ещё не выданных позиций; gateway не считает суммы/остатки.
+
+- Store sortBy=price передаётся сервису без сортировки в gateway: MIN текущих
+  отфильтрованных цен при asc, MAX при desc, отсутствие цены — в конце.

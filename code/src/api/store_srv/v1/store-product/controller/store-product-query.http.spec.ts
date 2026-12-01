@@ -43,6 +43,19 @@ describe('Store query HTTP contract', () => {
       .expect(200);
     expect(getByUuid).toHaveBeenCalledWith(uuid, expect.objectContaining({ variantShowing: false, availableMax: 0 }));
   });
+  it.each(['name', 'price', 'createdAt', 'updatedAt'])(
+    'passes both directions of %s sorting with the search and cursor',
+    async (sortBy) => {
+      for (const sortDirection of ['asc', 'desc']) {
+        const result = await request(app.getHttpServer())
+          .get('/v2/store/products')
+          .query({ search: 'Майка', sortBy, sortDirection, limit: 2, nextToken: 'cursor' })
+          .expect(200);
+
+        expect(result.body).toMatchObject({ search: 'Майка', sortBy, sortDirection, limit: 2, nextToken: 'cursor' });
+      }
+    },
+  );
   it.each([
     'productShowing=garbage',
     'variantShowing=0',
@@ -51,6 +64,10 @@ describe('Store query HTTP contract', () => {
     'reservedMax=1.5',
     'availableMin=10&availableMax=0',
     'productStatus=draft',
+    'sortBy=article',
+    'sortBy=created_at',
+    'sortDirection=DESC',
+    'sortDirection=',
   ])('rejects invalid query: %s', async (query) => {
     await request(app.getHttpServer()).get(`/v2/store/products?${query}`).expect(400);
   });

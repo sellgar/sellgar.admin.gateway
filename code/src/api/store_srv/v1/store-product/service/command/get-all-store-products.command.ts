@@ -7,6 +7,7 @@ import {
   MaxLength,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   Min,
   Max,
@@ -27,6 +28,16 @@ export class GetAllStoreProductsCommand extends CursorQueryDto {
   @IsString()
   @MaxLength(256)
   search?: string;
+
+  @Expose()
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['name', 'price', 'createdAt', 'updatedAt'])
+  sortBy?: 'name' | 'price' | 'createdAt' | 'updatedAt';
+
+  @Expose()
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsIn(['asc', 'desc'])
+  sortDirection?: 'asc' | 'desc';
 
   @Expose()
   @IsOptional()
