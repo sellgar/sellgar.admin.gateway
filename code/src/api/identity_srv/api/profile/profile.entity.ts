@@ -1,4 +1,4 @@
-import { IsUUID, IsString, IsDateString } from 'class-validator';
+import { IsUUID, IsString, IsDateString, IsOptional } from 'class-validator';
 
 export class ProfileEntity {
   @IsUUID()
@@ -16,8 +16,9 @@ export class ProfileEntity {
   @IsDateString()
   birthday: Date;
 
+  @IsOptional()
   @IsString()
-  sex: 'MALE' | 'FEMALE';
+  sex: 'MALE' | 'FEMALE' | null;
 
   @IsDateString()
   createdAt: Date;

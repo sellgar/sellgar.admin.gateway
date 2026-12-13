@@ -6,8 +6,9 @@
 
 - `identity-srv.module.ts` - подключение identity API modules и RMQ client.
 - `api/*` - внешний HTTP/RMQ adapter contract по доменным срезам identity:
-  `auth`, `session`, `profile`, `user`, `role`, `permission`, `token`,
-  `sign-up`, `owner`. owner — внутренний RMQ adapter, без HTTP controller.
+  `auth`, `session`, `profile`, `user`, `staff/role`, `staff/permission`, `token`,
+  `sign-up`, `owner`. owner содержит только transport entities ответа; исходящий
+  gateway обогащения удалён, данные поступают из Cart/Order projections.
 - `helpers/session-auth` - gateway-side session auth infrastructure:
   decorators, guard, cookie helper и построение session context.
 
@@ -32,3 +33,7 @@ yarn workspace @gateway/admin run build
 ```bash
 yarn workspace @gateway/admin test --runInBand
 ```
+
+- Заготовки ролей и разрешений принадлежат `api/staff`, подключены через
+  StaffAccessModule. Контроллеры пока пустые: наличие модулей не означает
+  реализованные CRUD или проверки permissions. Дубли вне `api` удалены.

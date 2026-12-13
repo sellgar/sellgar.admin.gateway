@@ -24,6 +24,7 @@ describe('Admin Order HTTP boundary', () => {
   const now = new Date().toISOString();
   const order = {
     uuid,
+    owner: { kind: 'unknown', user: null },
     externalUuid: '7K3M-9R2D',
     version: '9007199254740993',
     status: 'paid',
@@ -136,6 +137,29 @@ describe('Admin Order HTTP boundary', () => {
     expect(response.body.items[0]).not.toHaveProperty('accessTokenHash');
     expect(response.body.items[0].management.currentTotal).toBe('120.00');
   });
+  it('keeps order contacts separate from buyer login identifiers', async () => {
+    const user = { name: 'Buyer', surname: null, patronymic: null };
+    send.mockReturnValue(
+      of({
+        items: [
+          {
+            ...order,
+            email: 'order@example.org',
+            phone: '+79991234567',
+            owner: {
+              kind: 'user',
+              user: { ...user, login: 'private', email: 'login@example.org', phone: '+79997654321' },
+            },
+          },
+        ],
+        meta: { nextToken: null },
+      }),
+    );
+    const response = await request(app.getHttpServer()).get('/v1/orders').set('cookie', 'admin.sid=test').expect(200);
+    expect(response.body.items[0].owner).toEqual({ kind: 'user', user });
+    expect(response.body.items[0].email).toBe('order@example.org');
+    expect(response.body.items[0].phone).toBe('+79991234567');
+  });
   it.each(['partially_returned', 'returned'])('passes the %s filter and response status', async (status) => {
     send.mockReturnValue(of({ items: [{ ...order, status }], meta: { nextToken: null } }));
     const response = await request(app.getHttpServer())
@@ -156,6 +180,7 @@ describe('Admin Order HTTP boundary', () => {
         expectedVersion: order.version,
         reason: '  По просьбе покупателя  ',
         actorUuid: randomUUID(),
+        actor: { kind: 'unknown', user: null },
         amount: '999.00',
         ...(['adjust', 'reduce', 'fulfill', 'return', 'restock'].includes(kind)
           ? { items: [{ recordUuid, quantity: 1 }] }

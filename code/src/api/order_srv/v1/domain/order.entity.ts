@@ -13,10 +13,18 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { OwnerEntity } from '../../../identity_srv/api/owner/domain/owner.entity';
+
 import { OrderManagementEntity } from './order-management.entity';
 import { OrderSnapshotEntity } from './order-snapshot.entity';
 
 export class OrderEntity {
+  @Expose()
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => OwnerEntity)
+  owner: OwnerEntity;
+
   @Expose()
   @IsUUID()
   uuid: string;

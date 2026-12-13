@@ -114,12 +114,10 @@ POST `/:uuid/items`, PATCH/DELETE `/:uuid/items/:recordUuid` вызывают т
 Gateway добавляет idempotencyKey внутренней RMQ-команде; в HTTP body ключа нет.
 PATCH/DELETE требуют version строки.
 Checkout, завершение оформления и закрытие владельца через HTTP не открываются.
-Карточка дополнительно содержит owner из внутренней query identity.owner.get:
-тип владельца определяет Identity, gateway валидирует только разрешённые поля
-логина/ФИО и optional nullable expiresAt гостя. Срок задаёт Identity; gateway его не рассчитывает. Неизвестный владелец не считается гостем; сбой Identity возвращает
-ошибку. Список получает сведения владельцев одной порции через один вызов identity.owner.getMany,
-без запросов по строкам. Карточка использует identity.owner.get. Mutations Identity
-не вызывают. Список и карточка имеют Cache-Control: no-store; публичных Identity endpoints и изменений Cart service нет.
+Список и карточка получают owner непосредственно из Cart service, который хранит
+минимальную локальную проекцию Identity. Gateway валидирует OwnerEntity и не вызывает
+identity.owner.get/getMany. Список и карточка имеют Cache-Control: no-store;
+публичных Identity owner endpoints нет.
 
 ## Порядок учётных записей
 
@@ -163,3 +161,11 @@ BFF не рассчитывает собственный диапазон. Store
 - Order принимает `partially_returned` и `returned` как серверные статусы
   оформленного частичного/полного возврата. Они не вычисляются по сумме,
   refundedAmount или наличию товара на складе. Финансовый исход не подменяет их.
+
+
+- Admin Orders owner и operations[].actor приходят из локальных проекций Order service.
+  Gateway проверяет типизированный ответ, не обогащает его данными Identity.
+- Staff auth/session/profile остаются прямыми Identity-контрактами: это проверка
+  собственной админской сессии, а не чтение данных владельца чужого бизнес-объекта.
+- `scripts/smoke-identity-realms.cjs` вызывается из локальных Identity integration tests:
+  настоящий HTTP sign-in/profile/renew/sign-out поверх реального RMQ Identity.

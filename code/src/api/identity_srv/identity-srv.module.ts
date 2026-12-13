@@ -4,11 +4,13 @@ import { ClientsModule, Transport } from '@nestjs/microservices';
 
 import { AuthModule } from './api/auth/auth.module';
 import { ProfileModule } from './api/profile/profile.module';
+import { StaffAccessModule } from './api/staff/staff-access.module';
 
 @Module({
   imports: [
     AuthModule,
     ProfileModule,
+    StaffAccessModule,
 
     ClientsModule.registerAsync({
       isGlobal: true,
