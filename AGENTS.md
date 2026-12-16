@@ -36,6 +36,9 @@ cookie/session auth, CORS, guards и общий exception filter.
 - При изменении auth/session/token сверяйте одноименные сервисы в `services/identity_srv`.
 - При изменении product/file endpoint сверяйте сервис-владелец и DTO на стороне `services/product_srv` или `services/file_srv`.
 - В ответе Product service имя изображения бренда находится в `images[].image.fileName`; admin Entity преобразует его в публичное `images[].fileName`.
+- ProductEntity сохраняет вложенный `brand` из Product service в HTTP и realtime:
+  полная BrandEntity, включая наименование и изображения. `brandCode` остаётся
+  идентификатором; gateway не делает отдельных запросов для обогащения брендом.
 - `/v2/shops` является HTTP-контрактом admin gateway, но сервис-владелец домена shop - `services/shop_srv`.
 - Store routes должны ходить в `store_srv`, а catalog routes - в `product_srv`.
   Не возвращайте store/price/currency через product adapter после разделения

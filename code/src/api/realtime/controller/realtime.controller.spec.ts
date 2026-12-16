@@ -19,6 +19,7 @@ describe(RealtimeController.name, () => {
         eventType: 'product.updated',
         eventUuid: '5a943eb6-4d4f-4c11-9962-08cf45e1697e',
         payload: expect.objectContaining({
+          brand: expect.objectContaining({ code: 'brand', name: 'Brand name', images: [] }),
           name: 'Product',
           uuid: '3a4752e0-c56d-4d72-8976-28438f680fb8',
           version: 7,
@@ -198,6 +199,15 @@ const createEnvelope = (
 
 const createProductPayload = () => ({
   brandCode: 'brand',
+  brand: {
+    code: 'brand',
+    name: 'Brand name',
+    description: null,
+    version: 1,
+    images: [],
+    createdAt: '2026-08-08T12:00:00.000Z',
+    updatedAt: '2026-08-08T12:00:00.000Z',
+  },
   uuid: '3a4752e0-c56d-4d72-8976-28438f680fb8',
   createdAt: '2026-08-08T12:00:00.000Z',
   description: 'Product description',
