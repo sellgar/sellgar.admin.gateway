@@ -14,6 +14,7 @@ cookie/session auth, CORS, guards и общий exception filter.
   gateway-side session auth обвязку.
 - `code/src/api/product_srv/v2` - admin-контракты управления каталогом.
 - `code/src/api/shop_srv/v1` - admin HTTP-контракт магазинов; сейчас сохраняет публичный route `/v2/shops`, но ходит в `SHOP_COMMAND_SERVICE`.
+- `code/src/api/fulfillment_srv/v1` — административные справочники способов получения, перевозчиков, ПВЗ и настройки магазинов; владелец — Fulfillment.
 - `code/src/api/store_srv/v1` - admin HTTP-контракты продаваемых товаров, цен,
   валют и складских данных; не смешивать с `product_srv/v2`.
 - `code/src/api/cart_srv/v1` - отдельная ветка просмотра и изменения состава корзин;
@@ -40,6 +41,8 @@ cookie/session auth, CORS, guards и общий exception filter.
   полная BrandEntity, включая наименование и изображения. `brandCode` остаётся
   идентификатором; gateway не делает отдельных запросов для обогащения брендом.
 - `/v2/shops` является HTTP-контрактом admin gateway, но сервис-владелец домена shop - `services/shop_srv`.
+- `addresses[].uuid` сохраняется при обновлении Shop. Новый адрес передаётся без UUID; UUID магазина в path не заменяет UUID его адресов.
+- `/v1/fulfillment` работает под существующей Admin-сессией. HTTP body содержит стабильный commandId, версии — строки; автор берётся из сессии, контекстные UUID — из path. Источник данных — `AMQP_FULFILLMENT_SRV_COMMAND_QUEUE`. Внешние перевозчики этим API не авторизуются.
 - Store routes должны ходить в `store_srv`, а catalog routes - в `product_srv`.
   Не возвращайте store/price/currency через product adapter после разделения
   сервисов.
