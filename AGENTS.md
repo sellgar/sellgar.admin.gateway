@@ -175,3 +175,9 @@ BFF не рассчитывает собственный диапазон. Store
   собственной админской сессии, а не чтение данных владельца чужого бизнес-объекта.
 - `scripts/smoke-identity-realms.cjs` вызывается из локальных Identity integration tests:
   настоящий HTTP sign-in/profile/renew/sign-out поверх реального RMQ Identity.
+
+## Получение магазина
+
+- `GET /v1/fulfillment/shops/:shopUuid/carrier-settings[/:carrierUuid]` читает все глобальные перевозчики с nullable настройкой именно выбранного магазина. Исходный `/carriers` остаётся списком уже существующих назначений.
+- Списки/карточки точек самовывоза сохраняют вложенную проекцию `address` из Fulfillment: текст, type, present и sourceVersion. Gateway не запрашивает адрес повторно в Shop и не редактирует его.
+- Mutation responses не обогащаются автоматически relation; для чтения используется отдельный Details contract.

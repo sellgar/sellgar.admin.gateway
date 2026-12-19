@@ -4,6 +4,9 @@ import { CursorQueryDto } from '@sellgar/pagination';
 import { AuthUuid } from '@/common/decorators/auth-uuid.decorator';
 
 import { FulfillmentServiceClient } from '../data/fulfillment-service.client';
+import { ShopCarrierSettingEntity } from '../domain/shop-carrier-setting.entity';
+import { ShopCarrierSettingPageEntity } from '../domain/shop-carrier-setting-page.entity';
+import { PickupPointDetailsEntity } from '../domain/pickup-point-details.entity';
 import { PickupPointEntity } from '../domain/pickup-point.entity';
 import { PickupPointPageEntity } from '../domain/pickup-point-page.entity';
 import { ShopCarrierEntity } from '../domain/shop-carrier.entity';
@@ -47,6 +50,29 @@ export class ShopSettingsController {
   }
 
   @Header('Cache-Control', 'no-store')
+  @Get('carrier-settings')
+  carrierSettings(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Query() query: CursorQueryDto) {
+    return this.fulfillment.request(
+      'fulfillment.shop.carrierSettings',
+      { ...query, shopUuid },
+      ShopCarrierSettingPageEntity,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Get('carrier-settings/:carrierUuid')
+  carrierSetting(
+    @Param('shopUuid', ParseUUIDPipe) shopUuid: string,
+    @Param('carrierUuid', ParseUUIDPipe) carrierUuid: string,
+  ) {
+    return this.fulfillment.request(
+      'fulfillment.shop.carrierSetting',
+      { shopUuid, carrierUuid },
+      ShopCarrierSettingEntity,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
   @Put('carriers/:carrierUuid')
   setCarrier(
     @Param('shopUuid', ParseUUIDPipe) shopUuid: string,
@@ -76,7 +102,7 @@ export class ShopSettingsController {
   @Header('Cache-Control', 'no-store')
   @Get('pickup-points/:uuid')
   pickupPoint(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Param('uuid', ParseUUIDPipe) uuid: string) {
-    return this.fulfillment.request('fulfillment.pickupPoint.get', { shopUuid, uuid }, PickupPointEntity);
+    return this.fulfillment.request('fulfillment.pickupPoint.get', { shopUuid, uuid }, PickupPointDetailsEntity);
   }
 
   @Header('Cache-Control', 'no-store')

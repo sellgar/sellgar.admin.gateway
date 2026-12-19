@@ -101,6 +101,7 @@ describe('Admin Fulfillment HTTP boundary', () => {
   it('requires Admin authentication for reads and writes', async () => {
     await request(app.getHttpServer()).get('/v1/fulfillment/carriers').expect(401);
     await request(app.getHttpServer()).post('/v1/fulfillment/carriers').send({}).expect(401);
+    await request(app.getHttpServer()).get(`/v1/fulfillment/shops/${shopUuid}/carrier-settings`).expect(401);
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -244,5 +245,58 @@ describe('Admin Fulfillment HTTP boundary', () => {
       .send({ commandId: randomUUID(), expectedVersion, name: 'Почта', enabled: false })
       .expect(400);
     expect(send).not.toHaveBeenCalled();
+  });
+  it('validates and preserves the paginated carrier settings without inventing absent assignments', async () => {
+    send.mockReturnValue(
+      of({
+        items: [{ carrier: { ...carrier, privateField: 'hidden' }, setting: null }],
+        meta: { limit: 1, nextToken: 'next' },
+      }),
+    );
+    const response = await request(app.getHttpServer())
+      .get(`/v1/fulfillment/shops/${shopUuid}/carrier-settings`)
+      .query({ limit: 1, nextToken: 'cursor' })
+      .set('cookie', 'admin.sid=test')
+      .expect(200);
+    expect(response.body).toEqual({ items: [{ carrier, setting: null }], meta: { limit: 1, nextToken: 'next' } });
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'fulfillment.shop.carrierSettings' },
+      { shopUuid, limit: 1, nextToken: 'cursor' },
+    );
+    expect(response.headers['cache-control']).toBe('no-store');
+    send.mockReturnValue(of({ carrier, setting: null }));
+    await request(app.getHttpServer())
+      .get(`/v1/fulfillment/shops/${shopUuid}/carrier-settings/${carrierUuid}`)
+      .set('cookie', 'admin.sid=test')
+      .expect(200);
+    expect(send).toHaveBeenLastCalledWith({ cmd: 'fulfillment.shop.carrierSetting' }, { shopUuid, carrierUuid });
+    send.mockReturnValue(of({ carrier }));
+    await request(app.getHttpServer())
+      .get(`/v1/fulfillment/shops/${shopUuid}/carrier-settings/${carrierUuid}`)
+      .set('cookie', 'admin.sid=test')
+      .expect(502);
+  });
+
+  it('keeps address projection facts in point reads but strips unrelated projection fields', async () => {
+    const address = {
+      uuid: point.addressUuid,
+      shopUuid,
+      type: 'pickup',
+      address: 'Shop address',
+      comment: null,
+      present: false,
+      sourceVersion: version,
+    };
+    send.mockReturnValue(of({ ...point, address: { ...address, privateField: 'hidden' } }));
+    const response = await request(app.getHttpServer())
+      .get(`/v1/fulfillment/shops/${shopUuid}/pickup-points/${uuid}`)
+      .set('cookie', 'admin.sid=test')
+      .expect(200);
+    expect(response.body).toEqual({ ...point, address });
+    send.mockReturnValue(of(point));
+    await request(app.getHttpServer())
+      .get(`/v1/fulfillment/shops/${shopUuid}/pickup-points/${uuid}`)
+      .set('cookie', 'admin.sid=test')
+      .expect(502);
   });
 });
