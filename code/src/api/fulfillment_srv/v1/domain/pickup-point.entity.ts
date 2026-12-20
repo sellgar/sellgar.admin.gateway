@@ -1,5 +1,5 @@
 import { Expose } from 'class-transformer';
-import { IsBoolean, IsDateString, IsString, IsUUID, Matches, ValidateIf } from 'class-validator';
+import { IsDateString, IsString, IsUUID, Matches, ValidateIf } from 'class-validator';
 
 export class PickupPointEntity {
   @Expose()
@@ -18,10 +18,6 @@ export class PickupPointEntity {
   @ValidateIf((_, value) => value !== null)
   @IsString()
   instructions: string | null;
-
-  @Expose()
-  @IsBoolean()
-  enabled: boolean;
 
   @Expose()
   @IsString()

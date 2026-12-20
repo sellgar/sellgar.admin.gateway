@@ -31,7 +31,6 @@ describe('Admin Fulfillment HTTP boundary', () => {
     name: 'ПВЗ',
     address: 'Собственный адрес',
     instructions: null,
-    enabled: true,
     version,
     createdAt: now,
     updatedAt: now,
@@ -133,10 +132,10 @@ describe('Admin Fulfillment HTTP boundary', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('forwards pagination and disabled records, stripping undeclared service fields', async () => {
+  it('forwards pagination and strips undeclared service fields', async () => {
     send.mockReturnValue(
       of({
-        items: [{ ...point, enabled: false, privateField: 'secret' }],
+        items: [{ ...point, privateField: 'secret' }],
         meta: { limit: 20, nextToken: 'next' },
         totalRows: 10,
       }),
@@ -147,7 +146,7 @@ describe('Admin Fulfillment HTTP boundary', () => {
       .set('cookie', 'admin.sid=test')
       .expect(200);
     expect(send).toHaveBeenCalledWith({ cmd: 'fulfillment.pickupPoint.list' }, { limit: 20, nextToken: 'cursor' });
-    expect(response.body).toEqual({ items: [{ ...point, enabled: false }], meta: { limit: 20, nextToken: 'next' } });
+    expect(response.body).toEqual({ items: [point], meta: { limit: 20, nextToken: 'next' } });
     expect(response.headers['cache-control']).toBe('no-store');
   });
 
@@ -163,12 +162,12 @@ describe('Admin Fulfillment HTTP boundary', () => {
         addressUuid: randomUUID(),
         name: ' ПВЗ ',
         address: ' Адрес ',
-        enabled: true,
+        enabled: false, // Obsolete input is stripped by the existing HTTP whitelist.
       })
       .expect(201);
     expect(send).toHaveBeenCalledWith(
       { cmd: 'fulfillment.pickupPoint.create' },
-      { commandId, actorUuid, name: 'ПВЗ', address: 'Адрес', enabled: true, instructions: null },
+      { commandId, actorUuid, name: 'ПВЗ', address: 'Адрес', instructions: null },
     );
   });
 
@@ -204,7 +203,6 @@ describe('Admin Fulfillment HTTP boundary', () => {
       expectedVersion: version,
       name: point.name,
       address: point.address,
-      enabled: false,
       instructions: null,
     };
     await request(app.getHttpServer())
@@ -284,7 +282,7 @@ describe('Admin Fulfillment HTTP boundary', () => {
     await request(app.getHttpServer())
       .patch(`/v1/fulfillment/pickup-points/${uuid}`)
       .set('cookie', 'admin.sid=test')
-      .send({ commandId: randomUUID(), expectedVersion, name: point.name, address: point.address, enabled: false })
+      .send({ commandId: randomUUID(), expectedVersion, name: point.name, address: point.address })
       .expect(400);
     expect(send).not.toHaveBeenCalled();
   });
