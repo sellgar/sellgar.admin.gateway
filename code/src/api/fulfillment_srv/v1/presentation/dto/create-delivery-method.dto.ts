@@ -1,13 +1,9 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsString, MaxLength, MinLength } from 'class-validator';
 
 import { CommandDto } from './command.dto';
 
-export class UpdateCarrierDto extends CommandDto {
-  @IsString()
-  @Matches(/^[1-9]\d*$/)
-  expectedVersion: string;
-
+export class CreateDeliveryMethodDto extends CommandDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @MinLength(1)

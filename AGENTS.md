@@ -14,7 +14,7 @@ cookie/session auth, CORS, guards и общий exception filter.
   gateway-side session auth обвязку.
 - `code/src/api/product_srv/v2` - admin-контракты управления каталогом.
 - `code/src/api/shop_srv/v1` - admin HTTP-контракт магазинов; сейчас сохраняет публичный route `/v2/shops`, но ходит в `SHOP_COMMAND_SERVICE`.
-- `code/src/api/fulfillment_srv/v1` — административные справочники способов получения, перевозчиков, ПВЗ и настройки магазинов; владелец — Fulfillment.
+- `code/src/api/fulfillment_srv/v1` — административные справочники способов получения, независимых ПВЗ и их подключений к магазинам; владелец — Fulfillment.
 - `code/src/api/store_srv/v1` - admin HTTP-контракты продаваемых товаров, цен,
   валют и складских данных; не смешивать с `product_srv/v2`.
 - `code/src/api/cart_srv/v1` - отдельная ветка просмотра и изменения состава корзин;
@@ -168,7 +168,6 @@ BFF не рассчитывает собственный диапазон. Store
   оформленного частичного/полного возврата. Они не вычисляются по сумме,
   refundedAmount или наличию товара на складе. Финансовый исход не подменяет их.
 
-
 - Admin Orders owner и operations[].actor приходят из локальных проекций Order service.
   Gateway проверяет типизированный ответ, не обогащает его данными Identity.
 - Staff auth/session/profile остаются прямыми Identity-контрактами: это проверка
@@ -178,6 +177,11 @@ BFF не рассчитывает собственный диапазон. Store
 
 ## Получение магазина
 
-- `GET /v1/fulfillment/shops/:shopUuid/carrier-settings[/:carrierUuid]` читает все глобальные перевозчики с nullable настройкой именно выбранного магазина. Исходный `/carriers` остаётся списком уже существующих назначений.
-- Списки/карточки точек самовывоза сохраняют вложенную проекцию `address` из Fulfillment: текст, type, present и sourceVersion. Gateway не запрашивает адрес повторно в Shop и не редактирует его.
-- Mutation responses не обогащаются автоматически relation; для чтения используется отдельный Details contract.
+- Два независимых справочника Fulfillment: свободно создаваемые способы и ПВЗ с собственным адресом.
+- `GET /v1/fulfillment/shops/:shopUuid/method-settings[/:methodCode]` и
+  `pickup-point-settings[/:uuid]` возвращают записи справочника с nullable настройкой магазина.
+- PUT options/:methodCode и pickup-points/:uuid изменяет только связь, не справочник.
+- Глобальные GET|POST /methods и /pickup-points, GET|PATCH их карточек.
+- `/v1/fulfillment/shop-summaries` — одно пакетное чтение до 100 UUID для сведений в списке магазинов.
+- Нет carrier routes/Entity, чтений адресов Shop и создания ПВЗ внутри магазина.
+- Все ответы под существующей Admin session, no-store. Вложенные Entity проверяются явно.

@@ -7,12 +7,8 @@ export class PickupPointEntity {
   uuid: string;
 
   @Expose()
-  @IsUUID()
-  shopUuid: string;
-
-  @Expose()
-  @IsUUID()
-  addressUuid: string;
+  @IsString()
+  address: string;
 
   @Expose()
   @IsString()

@@ -1,7 +1,7 @@
 import { Expose } from 'class-transformer';
 import { IsBoolean, IsDateString, IsString, IsUUID, Matches } from 'class-validator';
 
-export class ShopCarrierEntity {
+export class ShopPickupPointEntity {
   @Expose()
   @IsUUID()
   uuid: string;
@@ -12,7 +12,7 @@ export class ShopCarrierEntity {
 
   @Expose()
   @IsUUID()
-  carrierUuid: string;
+  pickupPointUuid: string;
 
   @Expose()
   @IsBoolean()

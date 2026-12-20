@@ -1,32 +1,37 @@
-import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
 import { CursorQueryDto } from '@sellgar/pagination';
 
 import { AuthUuid } from '@/common/decorators/auth-uuid.decorator';
 
 import { FulfillmentServiceClient } from '../data/fulfillment-service.client';
-import { ShopCarrierSettingEntity } from '../domain/shop-carrier-setting.entity';
-import { ShopCarrierSettingPageEntity } from '../domain/shop-carrier-setting-page.entity';
-import { PickupPointDetailsEntity } from '../domain/pickup-point-details.entity';
-import { PickupPointEntity } from '../domain/pickup-point.entity';
-import { PickupPointPageEntity } from '../domain/pickup-point-page.entity';
-import { ShopCarrierEntity } from '../domain/shop-carrier.entity';
-import { ShopCarrierPageEntity } from '../domain/shop-carrier-page.entity';
 import { ShopDeliveryOptionEntity } from '../domain/shop-delivery-option.entity';
-import { ShopPickupAddressPageEntity } from '../domain/shop-pickup-address-page.entity';
-import { CreatePickupPointDto } from './dto/create-pickup-point.dto';
-import { SetShopCarrierDto } from './dto/set-shop-carrier.dto';
+import { ShopMethodSettingEntity } from '../domain/shop-method-setting.entity';
+import { ShopMethodSettingPageEntity } from '../domain/shop-method-setting-page.entity';
+import { ShopPickupPointEntity } from '../domain/shop-pickup-point.entity';
+import { ShopPickupPointSettingEntity } from '../domain/shop-pickup-point-setting.entity';
+import { ShopPickupPointSettingPageEntity } from '../domain/shop-pickup-point-setting-page.entity';
 import { SetShopDeliveryOptionDto } from './dto/set-shop-delivery-option.dto';
+import { SetShopPickupPointDto } from './dto/set-shop-pickup-point.dto';
 import { ShopMethodParamsDto } from './dto/shop-method-params.dto';
-import { UpdatePickupPointDto } from './dto/update-pickup-point.dto';
 
 @Controller('v1/fulfillment/shops/:shopUuid')
 export class ShopSettingsController {
   constructor(private readonly fulfillment: FulfillmentServiceClient) {}
 
   @Header('Cache-Control', 'no-store')
-  @Get('options')
-  options(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Query() query: CursorQueryDto) {
-    return this.fulfillment.requestList('fulfillment.shop.options', { ...query, shopUuid }, ShopDeliveryOptionEntity);
+  @Get('method-settings')
+  methodSettings(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Query() query: CursorQueryDto) {
+    return this.fulfillment.request(
+      'fulfillment.shop.methodSettings',
+      { ...query, shopUuid },
+      ShopMethodSettingPageEntity,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Get('method-settings/:methodCode')
+  methodSetting(@Param() params: ShopMethodParamsDto) {
+    return this.fulfillment.request('fulfillment.shop.methodSetting', params, ShopMethodSettingEntity);
   }
 
   @Header('Cache-Control', 'no-store')
@@ -44,93 +49,40 @@ export class ShopSettingsController {
   }
 
   @Header('Cache-Control', 'no-store')
-  @Get('carriers')
-  carriers(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Query() query: CursorQueryDto) {
-    return this.fulfillment.request('fulfillment.shop.carriers', { ...query, shopUuid }, ShopCarrierPageEntity);
-  }
-
-  @Header('Cache-Control', 'no-store')
-  @Get('carrier-settings')
-  carrierSettings(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Query() query: CursorQueryDto) {
+  @Get('pickup-point-settings')
+  pickupPointSettings(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Query() query: CursorQueryDto) {
     return this.fulfillment.request(
-      'fulfillment.shop.carrierSettings',
+      'fulfillment.shop.pickupPointSettings',
       { ...query, shopUuid },
-      ShopCarrierSettingPageEntity,
+      ShopPickupPointSettingPageEntity,
     );
   }
 
   @Header('Cache-Control', 'no-store')
-  @Get('carrier-settings/:carrierUuid')
-  carrierSetting(
+  @Get('pickup-point-settings/:uuid')
+  pickupPointSetting(
     @Param('shopUuid', ParseUUIDPipe) shopUuid: string,
-    @Param('carrierUuid', ParseUUIDPipe) carrierUuid: string,
+    @Param('uuid', ParseUUIDPipe) pickupPointUuid: string,
   ) {
     return this.fulfillment.request(
-      'fulfillment.shop.carrierSetting',
-      { shopUuid, carrierUuid },
-      ShopCarrierSettingEntity,
+      'fulfillment.shop.pickupPointSetting',
+      { shopUuid, pickupPointUuid },
+      ShopPickupPointSettingEntity,
     );
   }
 
   @Header('Cache-Control', 'no-store')
-  @Put('carriers/:carrierUuid')
-  setCarrier(
+  @Put('pickup-points/:uuid')
+  setPickupPoint(
     @Param('shopUuid', ParseUUIDPipe) shopUuid: string,
-    @Param('carrierUuid', ParseUUIDPipe) carrierUuid: string,
-    @Body() input: SetShopCarrierDto,
+    @Param('uuid', ParseUUIDPipe) pickupPointUuid: string,
+    @Body() input: SetShopPickupPointDto,
     @AuthUuid() actorUuid: string,
   ) {
     return this.fulfillment.request(
-      'fulfillment.shop.setCarrier',
-      { ...input, shopUuid, carrierUuid, actorUuid },
-      ShopCarrierEntity,
-    );
-  }
-
-  @Header('Cache-Control', 'no-store')
-  @Get('addresses')
-  addresses(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Query() query: CursorQueryDto) {
-    return this.fulfillment.request('fulfillment.shop.addresses', { ...query, shopUuid }, ShopPickupAddressPageEntity);
-  }
-
-  @Header('Cache-Control', 'no-store')
-  @Get('pickup-points')
-  pickupPoints(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Query() query: CursorQueryDto) {
-    return this.fulfillment.request('fulfillment.pickupPoint.list', { ...query, shopUuid }, PickupPointPageEntity);
-  }
-
-  @Header('Cache-Control', 'no-store')
-  @Get('pickup-points/:uuid')
-  pickupPoint(@Param('shopUuid', ParseUUIDPipe) shopUuid: string, @Param('uuid', ParseUUIDPipe) uuid: string) {
-    return this.fulfillment.request('fulfillment.pickupPoint.get', { shopUuid, uuid }, PickupPointDetailsEntity);
-  }
-
-  @Header('Cache-Control', 'no-store')
-  @Post('pickup-points')
-  createPickupPoint(
-    @Param('shopUuid', ParseUUIDPipe) shopUuid: string,
-    @Body() input: CreatePickupPointDto,
-    @AuthUuid() actorUuid: string,
-  ) {
-    return this.fulfillment.request(
-      'fulfillment.pickupPoint.create',
-      { ...input, shopUuid, actorUuid },
-      PickupPointEntity,
-    );
-  }
-
-  @Header('Cache-Control', 'no-store')
-  @Patch('pickup-points/:uuid')
-  updatePickupPoint(
-    @Param('shopUuid', ParseUUIDPipe) shopUuid: string,
-    @Param('uuid', ParseUUIDPipe) uuid: string,
-    @Body() input: UpdatePickupPointDto,
-    @AuthUuid() actorUuid: string,
-  ) {
-    return this.fulfillment.request(
-      'fulfillment.pickupPoint.update',
-      { ...input, shopUuid, uuid, actorUuid },
-      PickupPointEntity,
+      'fulfillment.shop.setPickupPoint',
+      { ...input, shopUuid, pickupPointUuid, actorUuid },
+      ShopPickupPointEntity,
     );
   }
 }

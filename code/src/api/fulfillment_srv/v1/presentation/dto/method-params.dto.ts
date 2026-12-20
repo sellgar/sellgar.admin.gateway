@@ -1,6 +1,8 @@
-import { IsIn } from 'class-validator';
+import { IsString, MinLength, MaxLength } from 'class-validator';
 
 export class MethodParamsDto {
-  @IsIn(['pickup', 'shipping'])
-  methodCode: 'pickup' | 'shipping';
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  methodCode: string;
 }

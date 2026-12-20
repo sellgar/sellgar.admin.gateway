@@ -1,5 +1,5 @@
 import { Expose } from 'class-transformer';
-import { IsBoolean, IsDateString, IsIn, IsInt, IsString, IsUUID, Matches, Min } from 'class-validator';
+import { IsBoolean, IsDateString, IsString, IsUUID, Matches } from 'class-validator';
 
 export class ShopDeliveryOptionEntity {
   @Expose()
@@ -11,21 +11,12 @@ export class ShopDeliveryOptionEntity {
   shopUuid: string;
 
   @Expose()
-  @IsIn(['pickup', 'shipping'])
-  methodCode: 'pickup' | 'shipping';
-
-  @Expose()
   @IsString()
-  name: string;
+  methodCode: string;
 
   @Expose()
   @IsBoolean()
   enabled: boolean;
-
-  @Expose()
-  @IsInt()
-  @Min(0)
-  sortOrder: number;
 
   @Expose()
   @IsString()

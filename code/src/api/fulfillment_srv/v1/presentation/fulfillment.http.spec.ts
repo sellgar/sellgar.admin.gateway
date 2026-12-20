@@ -23,53 +23,38 @@ describe('Admin Fulfillment HTTP boundary', () => {
   const send = jest.fn();
   const actorUuid = randomUUID(),
     shopUuid = randomUUID(),
-    carrierUuid = randomUUID(),
     uuid = randomUUID();
-  const now = new Date().toISOString();
-  const version = '9007199254740993';
-  const carrier = {
-    uuid: carrierUuid,
-    code: 'post',
-    name: 'Почта',
-    enabled: true,
-    version,
-    createdAt: now,
-    updatedAt: now,
-  };
+  const now = new Date().toISOString(),
+    version = '9007199254740993';
   const point = {
     uuid,
-    shopUuid,
-    addressUuid: randomUUID(),
-    name: 'Пункт',
-    instructions: null,
-    enabled: true,
-    version,
-    createdAt: now,
-    updatedAt: now,
-  };
-  const carrierPoint = {
-    uuid,
-    carrierUuid,
-    code: 'MSK-1',
     name: 'ПВЗ',
-    address: 'Москва',
+    address: 'Собственный адрес',
     instructions: null,
     enabled: true,
     version,
     createdAt: now,
     updatedAt: now,
   };
-  const option = {
-    uuid,
-    shopUuid,
-    methodCode: 'pickup',
-    name: 'Самовывоз',
+  const method = {
+    code: randomUUID(),
+    name: 'Получение у стойки',
     enabled: true,
-    sortOrder: 0,
     version,
     createdAt: now,
     updatedAt: now,
   };
+  const option = { uuid, shopUuid, methodCode: method.code, enabled: true, version, createdAt: now, updatedAt: now };
+  const setting = {
+    uuid,
+    shopUuid,
+    pickupPointUuid: point.uuid,
+    enabled: true,
+    version,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const page = (items: unknown[]) => ({ items, meta: { limit: 20, nextToken: null } });
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -95,208 +80,194 @@ describe('Admin Fulfillment HTTP boundary', () => {
     );
     await app.init();
   });
-  beforeEach(() => send.mockReset().mockReturnValue(of(carrier)));
+  beforeEach(() => send.mockReset().mockReturnValue(of(point)));
   afterAll(async () => app.close());
 
-  it('requires Admin authentication for reads and writes', async () => {
-    await request(app.getHttpServer()).get('/v1/fulfillment/carriers').expect(401);
-    await request(app.getHttpServer()).post('/v1/fulfillment/carriers').send({}).expect(401);
-    await request(app.getHttpServer()).get(`/v1/fulfillment/shops/${shopUuid}/carrier-settings`).expect(401);
+  it('requires Admin authentication for both catalogs and shop assignments', async () => {
+    for (const route of [
+      'methods',
+      'pickup-points',
+      `shops/${shopUuid}/pickup-point-settings`,
+      `shops/${shopUuid}/method-settings`,
+    ]) {
+      await request(app.getHttpServer()).get(`/v1/fulfillment/${route}`).expect(401);
+    }
+    await request(app.getHttpServer()).post('/v1/fulfillment/pickup-points').send({}).expect(401);
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('forwards cursor filters, retains disabled carriers and strips service-only fields', async () => {
+  it('forwards pagination and disabled records, stripping undeclared service fields', async () => {
     send.mockReturnValue(
       of({
-        items: [{ ...carrier, enabled: false, secret: 'private' }],
+        items: [{ ...point, enabled: false, privateField: 'secret' }],
         meta: { limit: 20, nextToken: 'next' },
         totalRows: 10,
       }),
     );
     const response = await request(app.getHttpServer())
-      .get('/v1/fulfillment/carriers')
+      .get('/v1/fulfillment/pickup-points')
       .query({ limit: 20, nextToken: 'cursor' })
       .set('cookie', 'admin.sid=test')
       .expect(200);
-    expect(send).toHaveBeenCalledWith(
-      { cmd: 'fulfillment.carrier.list' },
-      expect.objectContaining({ limit: 20, nextToken: 'cursor' }),
-    );
-    expect(response.body).toEqual({ items: [{ ...carrier, enabled: false }], meta: { limit: 20, nextToken: 'next' } });
+    expect(send).toHaveBeenCalledWith({ cmd: 'fulfillment.pickupPoint.list' }, { limit: 20, nextToken: 'cursor' });
+    expect(response.body).toEqual({ items: [{ ...point, enabled: false }], meta: { limit: 20, nextToken: 'next' } });
     expect(response.headers['cache-control']).toBe('no-store');
   });
 
-  it('uses the verified actor and preserves the client command ID', async () => {
+  it('creates a standalone point using the verified actor without shop or address references', async () => {
     const commandId = randomUUID();
     await request(app.getHttpServer())
-      .post('/v1/fulfillment/carriers')
-      .set('cookie', 'admin.sid=test')
-      .send({ commandId, actorUuid: randomUUID(), code: 'post', name: ' Почта ', enabled: false })
-      .expect(201);
-    expect(send).toHaveBeenCalledWith(
-      { cmd: 'fulfillment.carrier.create' },
-      { commandId, actorUuid, code: 'post', name: 'Почта', enabled: false },
-    );
-  });
-
-  it('takes shop and point IDs from the route, keeping versions as strings', async () => {
-    send.mockReturnValue(of(point));
-    const commandId = randomUUID();
-    await request(app.getHttpServer())
-      .patch(`/v1/fulfillment/shops/${shopUuid}/pickup-points/${uuid}`)
+      .post('/v1/fulfillment/pickup-points')
       .set('cookie', 'admin.sid=test')
       .send({
         commandId,
-        expectedVersion: version,
-        shopUuid: randomUUID(),
-        uuid: randomUUID(),
         actorUuid: randomUUID(),
-        addressUuid: point.addressUuid,
-        name: 'Пункт',
+        shopUuid: randomUUID(),
+        addressUuid: randomUUID(),
+        name: ' ПВЗ ',
+        address: ' Адрес ',
         enabled: true,
-        instructions: null,
       })
-      .expect(200);
+      .expect(201);
     expect(send).toHaveBeenCalledWith(
-      { cmd: 'fulfillment.pickupPoint.update' },
-      {
-        commandId,
-        expectedVersion: version,
-        shopUuid,
-        uuid,
-        actorUuid,
-        addressUuid: point.addressUuid,
-        name: 'Пункт',
-        enabled: true,
-        instructions: null,
-      },
+      { cmd: 'fulfillment.pickupPoint.create' },
+      { commandId, actorUuid, name: 'ПВЗ', address: 'Адрес', enabled: true, instructions: null },
     );
   });
 
-  it('creates shop settings with version zero and validates the method', async () => {
-    send.mockReturnValue(of(option));
-    const body = { commandId: randomUUID(), expectedVersion: '0', name: 'Самовывоз', enabled: true, sortOrder: 0 };
+  it('creates freely named methods and returns a cursor page', async () => {
+    const commandId = randomUUID();
+    send.mockReturnValue(of(method));
     await request(app.getHttpServer())
-      .put(`/v1/fulfillment/shops/${shopUuid}/options/pickup`)
+      .post('/v1/fulfillment/methods')
       .set('cookie', 'admin.sid=test')
-      .send(body)
-      .expect(200);
+      .send({ commandId, name: method.name, enabled: true })
+      .expect(201);
     expect(send).toHaveBeenCalledWith(
-      { cmd: 'fulfillment.shop.setOption' },
-      { ...body, actorUuid, shopUuid, methodCode: 'pickup' },
+      { cmd: 'fulfillment.deliveryMethod.create' },
+      { commandId, actorUuid, name: method.name, enabled: true },
     );
-    send.mockClear();
-    await request(app.getHttpServer())
-      .put(`/v1/fulfillment/shops/${shopUuid}/options/teleport`)
-      .set('cookie', 'admin.sid=test')
-      .send(body)
-      .expect(400);
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it('returns the finite arrays of shop options and methods', async () => {
-    send.mockReturnValueOnce(of([option]));
-    const options = await request(app.getHttpServer())
-      .get(`/v1/fulfillment/shops/${shopUuid}/options`)
-      .set('cookie', 'admin.sid=test')
-      .expect(200);
-    expect(options.body).toEqual([option]);
-    const method = { code: 'pickup', name: 'Самовывоз', enabled: true, version, createdAt: now, updatedAt: now };
-    send.mockReturnValueOnce(of([method]));
-    const methods = await request(app.getHttpServer())
+    send.mockReturnValue(of(page([method])));
+    const response = await request(app.getHttpServer())
       .get('/v1/fulfillment/methods')
       .set('cookie', 'admin.sid=test')
       .expect(200);
-    expect(methods.body).toEqual([method]);
+    expect(response.body).toEqual(page([method]));
   });
 
-  it('rejects a malformed nested service response', async () => {
-    send.mockReturnValue(of({ items: [{ ...carrier, version: 1 }], meta: { nextToken: null } }));
-    await request(app.getHttpServer()).get('/v1/fulfillment/carriers').set('cookie', 'admin.sid=test').expect(502);
-  });
-
-  it('scopes a carrier pickup point to the route carrier when disabling it', async () => {
-    send.mockReturnValue(of({ ...carrierPoint, enabled: false }));
-    const commandId = randomUUID();
+  it('takes the point identity from the route and keeps exact string versions', async () => {
+    const body = {
+      commandId: randomUUID(),
+      expectedVersion: version,
+      name: point.name,
+      address: point.address,
+      enabled: false,
+      instructions: null,
+    };
     await request(app.getHttpServer())
-      .patch(`/v1/fulfillment/carriers/${carrierUuid}/pickup-points/${uuid}`)
+      .patch(`/v1/fulfillment/pickup-points/${uuid}`)
       .set('cookie', 'admin.sid=test')
-      .send({
-        commandId,
-        expectedVersion: version,
-        carrierUuid: randomUUID(),
-        uuid: randomUUID(),
-        code: 'MSK-1',
-        name: 'ПВЗ',
-        address: 'Москва',
-        enabled: false,
-      })
+      .send({ ...body, uuid: randomUUID(), shopUuid: randomUUID(), carrierUuid: randomUUID() })
+      .expect(200);
+    expect(send).toHaveBeenCalledWith({ cmd: 'fulfillment.pickupPoint.update' }, { ...body, uuid, actorUuid });
+  });
+
+  it('connects arbitrary methods without per-shop names or hidden type rules', async () => {
+    send.mockReturnValue(of(option));
+    const body = { commandId: randomUUID(), expectedVersion: '0', enabled: true };
+    await request(app.getHttpServer())
+      .put(`/v1/fulfillment/shops/${shopUuid}/options/${method.code}`)
+      .set('cookie', 'admin.sid=test')
+      .send({ ...body, name: 'Unwanted override', sortOrder: 100, shopUuid: randomUUID() })
       .expect(200);
     expect(send).toHaveBeenCalledWith(
-      { cmd: 'fulfillment.carrierPickupPoint.update' },
-      expect.objectContaining({ commandId, expectedVersion: version, uuid, carrierUuid, actorUuid, enabled: false }),
+      { cmd: 'fulfillment.shop.setOption' },
+      { ...body, actorUuid, shopUuid, methodCode: method.code },
     );
+  });
+
+  it('connects a catalog point to a shop without modifying the catalog', async () => {
+    send.mockReturnValue(of(setting));
+    const body = { commandId: randomUUID(), expectedVersion: '0', enabled: true };
+    await request(app.getHttpServer())
+      .put(`/v1/fulfillment/shops/${shopUuid}/pickup-points/${point.uuid}`)
+      .set('cookie', 'admin.sid=test')
+      .send({ ...body, name: 'Ignored', address: 'Ignored', pickupPointUuid: randomUUID() })
+      .expect(200);
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'fulfillment.shop.setPickupPoint' },
+      { ...body, actorUuid, shopUuid, pickupPointUuid: point.uuid },
+    );
+  });
+
+  it('preserves nullable assignments and validates nested catalog responses', async () => {
+    send.mockReturnValue(of(page([{ point: { ...point, secret: true }, setting: null }])));
+    const route = `/v1/fulfillment/shops/${shopUuid}/pickup-point-settings`;
+    const response = await request(app.getHttpServer())
+      .get(route)
+      .query({ limit: 20 })
+      .set('cookie', 'admin.sid=test')
+      .expect(200);
+    expect(response.body).toEqual(page([{ point, setting: null }]));
+    send.mockReturnValue(of({ point, setting: null }));
+    await request(app.getHttpServer()).get(`${route}/${point.uuid}`).set('cookie', 'admin.sid=test').expect(200);
+    send.mockReturnValue(of({ point }));
+    await request(app.getHttpServer()).get(`${route}/${point.uuid}`).set('cookie', 'admin.sid=test').expect(502);
+    send.mockReturnValue(of({ method, setting: null }));
+    await request(app.getHttpServer())
+      .get(`/v1/fulfillment/shops/${shopUuid}/method-settings/${method.code}`)
+      .set('cookie', 'admin.sid=test')
+      .expect(200);
+  });
+
+  it('removes carrier and shop-owned address/point mutation routes', async () => {
+    for (const route of [
+      'carriers',
+      `carriers/${uuid}/pickup-points`,
+      `shops/${shopUuid}/addresses`,
+      `shops/${shopUuid}/carrier-settings`,
+    ]) {
+      await request(app.getHttpServer()).get(`/v1/fulfillment/${route}`).set('cookie', 'admin.sid=test').expect(404);
+    }
+    await request(app.getHttpServer())
+      .post(`/v1/fulfillment/shops/${shopUuid}/pickup-points`)
+      .set('cookie', 'admin.sid=test')
+      .send({})
+      .expect(404);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it.each([0, 1, '0', '-1', '1.2'])('rejects invalid update version %s', async (expectedVersion) => {
     await request(app.getHttpServer())
-      .patch(`/v1/fulfillment/carriers/${carrierUuid}`)
+      .patch(`/v1/fulfillment/pickup-points/${uuid}`)
       .set('cookie', 'admin.sid=test')
-      .send({ commandId: randomUUID(), expectedVersion, name: 'Почта', enabled: false })
+      .send({ commandId: randomUUID(), expectedVersion, name: point.name, address: point.address, enabled: false })
       .expect(400);
     expect(send).not.toHaveBeenCalled();
   });
-  it('validates and preserves the paginated carrier settings without inventing absent assignments', async () => {
-    send.mockReturnValue(
-      of({
-        items: [{ carrier: { ...carrier, privateField: 'hidden' }, setting: null }],
-        meta: { limit: 1, nextToken: 'next' },
-      }),
-    );
-    const response = await request(app.getHttpServer())
-      .get(`/v1/fulfillment/shops/${shopUuid}/carrier-settings`)
-      .query({ limit: 1, nextToken: 'cursor' })
-      .set('cookie', 'admin.sid=test')
-      .expect(200);
-    expect(response.body).toEqual({ items: [{ carrier, setting: null }], meta: { limit: 1, nextToken: 'next' } });
-    expect(send).toHaveBeenCalledWith(
-      { cmd: 'fulfillment.shop.carrierSettings' },
-      { shopUuid, limit: 1, nextToken: 'cursor' },
-    );
-    expect(response.headers['cache-control']).toBe('no-store');
-    send.mockReturnValue(of({ carrier, setting: null }));
-    await request(app.getHttpServer())
-      .get(`/v1/fulfillment/shops/${shopUuid}/carrier-settings/${carrierUuid}`)
-      .set('cookie', 'admin.sid=test')
-      .expect(200);
-    expect(send).toHaveBeenLastCalledWith({ cmd: 'fulfillment.shop.carrierSetting' }, { shopUuid, carrierUuid });
-    send.mockReturnValue(of({ carrier }));
-    await request(app.getHttpServer())
-      .get(`/v1/fulfillment/shops/${shopUuid}/carrier-settings/${carrierUuid}`)
-      .set('cookie', 'admin.sid=test')
-      .expect(502);
-  });
-
-  it('keeps address projection facts in point reads but strips unrelated projection fields', async () => {
-    const address = {
-      uuid: point.addressUuid,
+  it('reads a bounded batch of shop summaries under the existing Admin session', async () => {
+    const summary = {
       shopUuid,
-      type: 'pickup',
-      address: 'Shop address',
-      comment: null,
-      present: false,
-      sourceVersion: version,
+      ready: true,
+      methodCount: 1,
+      methodNames: ['Способ'],
+      pointCount: 1,
+      pointNames: ['ПВЗ'],
     };
-    send.mockReturnValue(of({ ...point, address: { ...address, privateField: 'hidden' } }));
+    send.mockReturnValue(of([summary]));
     const response = await request(app.getHttpServer())
-      .get(`/v1/fulfillment/shops/${shopUuid}/pickup-points/${uuid}`)
+      .get('/v1/fulfillment/shop-summaries')
+      .query({ shopUuids: shopUuid })
       .set('cookie', 'admin.sid=test')
       .expect(200);
-    expect(response.body).toEqual({ ...point, address });
-    send.mockReturnValue(of(point));
+    expect(response.body).toEqual([summary]);
+    expect(send).toHaveBeenCalledWith({ cmd: 'fulfillment.shop.summaries' }, { shopUuids: [shopUuid] });
+    send.mockClear();
     await request(app.getHttpServer())
-      .get(`/v1/fulfillment/shops/${shopUuid}/pickup-points/${uuid}`)
+      .get('/v1/fulfillment/shop-summaries')
+      .query({ shopUuids: 'invalid' })
       .set('cookie', 'admin.sid=test')
-      .expect(502);
+      .expect(400);
+    expect(send).not.toHaveBeenCalled();
   });
 });

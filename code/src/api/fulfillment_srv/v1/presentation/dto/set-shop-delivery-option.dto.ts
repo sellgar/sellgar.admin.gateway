@@ -1,5 +1,4 @@
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsInt, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsString, Matches } from 'class-validator';
 
 import { CommandDto } from './command.dto';
 
@@ -8,17 +7,6 @@ export class SetShopDeliveryOptionDto extends CommandDto {
   @Matches(/^(0|[1-9]\d*)$/)
   expectedVersion: string;
 
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString()
-  @MinLength(1)
-  @MaxLength(256)
-  name: string;
-
   @IsBoolean()
   enabled: boolean;
-
-  @IsInt()
-  @Min(0)
-  @Max(2147483647)
-  sortOrder: number;
 }

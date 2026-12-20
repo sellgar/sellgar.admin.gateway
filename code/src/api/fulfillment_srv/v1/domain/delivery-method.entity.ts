@@ -1,10 +1,10 @@
 import { Expose } from 'class-transformer';
-import { IsBoolean, IsDateString, IsIn, IsString, Matches } from 'class-validator';
+import { IsBoolean, IsDateString, IsString, Matches } from 'class-validator';
 
 export class DeliveryMethodEntity {
   @Expose()
-  @IsIn(['pickup', 'shipping'])
-  code: 'pickup' | 'shipping';
+  @IsString()
+  code: string;
 
   @Expose()
   @IsString()

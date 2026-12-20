@@ -2,14 +2,14 @@ import { Expose, Type } from 'class-transformer';
 import { IsArray, IsDefined, ValidateNested } from 'class-validator';
 import { CursorMetaEntity } from '@sellgar/pagination';
 
-import { CarrierPickupPointEntity } from './carrier-pickup-point.entity';
+import { ShopMethodSettingEntity } from './shop-method-setting.entity';
 
-export class CarrierPickupPointPageEntity {
+export class ShopMethodSettingPageEntity {
   @Expose()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => CarrierPickupPointEntity)
-  items: CarrierPickupPointEntity[];
+  @Type(() => ShopMethodSettingEntity)
+  items: ShopMethodSettingEntity[];
 
   @Expose()
   @IsDefined()
