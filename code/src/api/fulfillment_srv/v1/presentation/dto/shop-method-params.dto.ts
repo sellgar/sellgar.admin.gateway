@@ -1,8 +1,11 @@
-import { IsUUID } from 'class-validator';
+import { IsEnum, IsUUID } from 'class-validator';
 
-import { MethodParamsDto } from './method-params.dto';
+import { DeliveryMethodCode } from '../../domain/delivery-method-code.enum';
 
-export class ShopMethodParamsDto extends MethodParamsDto {
+export class ShopMethodParamsDto {
   @IsUUID()
   shopUuid: string;
+
+  @IsEnum(DeliveryMethodCode)
+  methodCode: DeliveryMethodCode;
 }

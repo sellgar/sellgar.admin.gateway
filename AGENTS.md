@@ -186,3 +186,5 @@ BFF не рассчитывает собственный диапазон. Store
 - `/v1/fulfillment/shop-summaries` — одно пакетное чтение до 100 UUID для сведений в списке магазинов.
 - Нет carrier routes/Entity, чтений адресов Shop и создания ПВЗ внутри магазина.
 - Все ответы под существующей Admin session, no-store. Вложенные Entity проверяются явно.
+
+- Способы получения — закрытые pickup/courier, читаются в shop method-settings. `/v1/fulfillment/methods` и команды CRUD справочника удалены. Включение способов в магазине и CRUD общих ПВЗ сохраняются.

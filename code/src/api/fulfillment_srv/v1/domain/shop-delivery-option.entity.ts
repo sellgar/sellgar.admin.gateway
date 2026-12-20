@@ -1,3 +1,5 @@
+import { IsEnum } from 'class-validator';
+import { DeliveryMethodCode } from './delivery-method-code.enum';
 import { Expose } from 'class-transformer';
 import { IsBoolean, IsDateString, IsString, IsUUID, Matches } from 'class-validator';
 
@@ -11,8 +13,8 @@ export class ShopDeliveryOptionEntity {
   shopUuid: string;
 
   @Expose()
-  @IsString()
-  methodCode: string;
+  @IsEnum(DeliveryMethodCode)
+  methodCode: DeliveryMethodCode;
 
   @Expose()
   @IsBoolean()

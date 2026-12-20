@@ -37,8 +37,8 @@ describe('Admin Fulfillment HTTP boundary', () => {
     updatedAt: now,
   };
   const method = {
-    code: randomUUID(),
-    name: 'Получение у стойки',
+    code: 'pickup',
+    name: 'Самовывоз',
     enabled: true,
     version,
     createdAt: now,
@@ -83,9 +83,8 @@ describe('Admin Fulfillment HTTP boundary', () => {
   beforeEach(() => send.mockReset().mockReturnValue(of(point)));
   afterAll(async () => app.close());
 
-  it('requires Admin authentication for both catalogs and shop assignments', async () => {
+  it('requires Admin authentication for pickup catalog and shop assignments', async () => {
     for (const route of [
-      'methods',
       'pickup-points',
       `shops/${shopUuid}/pickup-point-settings`,
       `shops/${shopUuid}/method-settings`,
@@ -173,24 +172,30 @@ describe('Admin Fulfillment HTTP boundary', () => {
     );
   });
 
-  it('creates freely named methods and returns a cursor page', async () => {
-    const commandId = randomUUID();
-    send.mockReturnValue(of(method));
+  it('removes method catalog reads and mutations from the admin API', async () => {
+    await request(app.getHttpServer()).get('/v1/fulfillment/methods').set('cookie', 'admin.sid=test').expect(404);
     await request(app.getHttpServer())
       .post('/v1/fulfillment/methods')
       .set('cookie', 'admin.sid=test')
-      .send({ commandId, name: method.name, enabled: true })
-      .expect(201);
-    expect(send).toHaveBeenCalledWith(
-      { cmd: 'fulfillment.deliveryMethod.create' },
-      { commandId, actorUuid, name: method.name, enabled: true },
-    );
-    send.mockReturnValue(of(page([method])));
-    const response = await request(app.getHttpServer())
-      .get('/v1/fulfillment/methods')
+      .send({})
+      .expect(404);
+    await request(app.getHttpServer())
+      .patch('/v1/fulfillment/methods/pickup')
       .set('cookie', 'admin.sid=test')
-      .expect(200);
-    expect(response.body).toEqual(page([method]));
+      .send({})
+      .expect(404);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('rejects former shipping and arbitrary method codes before calling Fulfillment', async () => {
+    for (const code of ['shipping', randomUUID()]) {
+      await request(app.getHttpServer())
+        .put(`/v1/fulfillment/shops/${shopUuid}/options/${code}`)
+        .set('cookie', 'admin.sid=test')
+        .send({ commandId: randomUUID(), expectedVersion: '0', enabled: true })
+        .expect(400);
+    }
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('takes the point identity from the route and keeps exact string versions', async () => {
@@ -210,7 +215,7 @@ describe('Admin Fulfillment HTTP boundary', () => {
     expect(send).toHaveBeenCalledWith({ cmd: 'fulfillment.pickupPoint.update' }, { ...body, uuid, actorUuid });
   });
 
-  it('connects arbitrary methods without per-shop names or hidden type rules', async () => {
+  it('enables a system method for one shop without changing the catalog', async () => {
     send.mockReturnValue(of(option));
     const body = { commandId: randomUUID(), expectedVersion: '0', enabled: true };
     await request(app.getHttpServer())

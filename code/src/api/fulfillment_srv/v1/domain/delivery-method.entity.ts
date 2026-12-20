@@ -1,29 +1,9 @@
 import { Expose } from 'class-transformer';
-import { IsBoolean, IsDateString, IsString, Matches } from 'class-validator';
+import { IsEnum, IsString, MinLength } from 'class-validator';
+
+import { DeliveryMethodCode } from './delivery-method-code.enum';
 
 export class DeliveryMethodEntity {
-  @Expose()
-  @IsString()
-  code: string;
-
-  @Expose()
-  @IsString()
-  name: string;
-
-  @Expose()
-  @IsBoolean()
-  enabled: boolean;
-
-  @Expose()
-  @IsString()
-  @Matches(/^[1-9]\d*$/)
-  version: string;
-
-  @Expose()
-  @IsDateString()
-  createdAt: string;
-
-  @Expose()
-  @IsDateString()
-  updatedAt: string;
+  @Expose() @IsEnum(DeliveryMethodCode) code: DeliveryMethodCode;
+  @Expose() @IsString() @MinLength(1) name: string;
 }
