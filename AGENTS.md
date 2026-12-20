@@ -180,6 +180,7 @@ BFF не рассчитывает собственный диапазон. Store
 - Два независимых справочника Fulfillment: свободно создаваемые способы и ПВЗ с собственным адресом.
 - `GET /v1/fulfillment/shops/:shopUuid/method-settings[/:methodCode]` и
   `pickup-point-settings[/:uuid]` возвращают записи справочника с nullable настройкой магазина.
+- PUT settings принимает изменения обоих списков одним commandId и делегирует одну атомарную команду Fulfillment; actor из сессии.
 - PUT options/:methodCode и pickup-points/:uuid изменяет только связь, не справочник.
 - Глобальные GET|POST /methods и /pickup-points, GET|PATCH их карточек.
 - `/v1/fulfillment/shop-summaries` — одно пакетное чтение до 100 UUID для сведений в списке магазинов.

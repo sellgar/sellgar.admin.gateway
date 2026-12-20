@@ -10,6 +10,8 @@ import { ShopMethodSettingPageEntity } from '../domain/shop-method-setting-page.
 import { ShopPickupPointEntity } from '../domain/shop-pickup-point.entity';
 import { ShopPickupPointSettingEntity } from '../domain/shop-pickup-point-setting.entity';
 import { ShopPickupPointSettingPageEntity } from '../domain/shop-pickup-point-setting-page.entity';
+import { ShopSettingsResultEntity } from '../domain/shop-settings-result.entity';
+import { SaveShopSettingsDto } from './dto/save-shop-settings.dto';
 import { SetShopDeliveryOptionDto } from './dto/set-shop-delivery-option.dto';
 import { SetShopPickupPointDto } from './dto/set-shop-pickup-point.dto';
 import { ShopMethodParamsDto } from './dto/shop-method-params.dto';
@@ -17,6 +19,20 @@ import { ShopMethodParamsDto } from './dto/shop-method-params.dto';
 @Controller('v1/fulfillment/shops/:shopUuid')
 export class ShopSettingsController {
   constructor(private readonly fulfillment: FulfillmentServiceClient) {}
+
+  @Header('Cache-Control', 'no-store')
+  @Put('settings')
+  save(
+    @Param('shopUuid', ParseUUIDPipe) shopUuid: string,
+    @Body() input: SaveShopSettingsDto,
+    @AuthUuid() actorUuid: string,
+  ) {
+    return this.fulfillment.request(
+      'fulfillment.shop.saveSettings',
+      { ...input, shopUuid, actorUuid },
+      ShopSettingsResultEntity,
+    );
+  }
 
   @Header('Cache-Control', 'no-store')
   @Get('method-settings')

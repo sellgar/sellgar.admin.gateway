@@ -96,6 +96,44 @@ describe('Admin Fulfillment HTTP boundary', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('saves a complete selection change with one authenticated command and nested validation', async () => {
+    const commandId = randomUUID();
+    const methods = [{ methodCode: method.code, expectedVersion: version, enabled: false }];
+    const pickupPoints = [{ pickupPointUuid: point.uuid, expectedVersion: '0', enabled: true }];
+    send.mockReturnValue(of({ shopUuid, methods: [option], pickupPoints: [setting], privateField: 'secret' }));
+    const result = await request(app.getHttpServer())
+      .put(`/v1/fulfillment/shops/${shopUuid}/settings`)
+      .set('cookie', 'admin.sid=test')
+      .send({ commandId, methods, pickupPoints, actorUuid: randomUUID(), shopUuid: randomUUID() })
+      .expect(200);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      { cmd: 'fulfillment.shop.saveSettings' },
+      { commandId, methods, pickupPoints, shopUuid, actorUuid },
+    );
+    expect(result.body).not.toHaveProperty('privateField');
+    expect(result.body.methods[0].version).toBe(version);
+    expect(result.headers['cache-control']).toBe('no-store');
+    send.mockClear();
+    for (const bad of [
+      { methods: [{ ...methods[0], enabled: 'true' }], pickupPoints },
+      { methods: [...methods, ...methods], pickupPoints },
+      { methods, pickupPoints: [{ ...pickupPoints[0], pickupPointUuid: 'invalid' }] },
+      { methods },
+    ]) {
+      await request(app.getHttpServer())
+        .put(`/v1/fulfillment/shops/${shopUuid}/settings`)
+        .set('cookie', 'admin.sid=test')
+        .send({ commandId, ...bad })
+        .expect(400);
+    }
+    await request(app.getHttpServer())
+      .put(`/v1/fulfillment/shops/${shopUuid}/settings`)
+      .send({ commandId, methods, pickupPoints })
+      .expect(401);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('forwards pagination and disabled records, stripping undeclared service fields', async () => {
     send.mockReturnValue(
       of({
