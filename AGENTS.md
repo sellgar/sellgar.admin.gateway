@@ -85,8 +85,14 @@ POST /v2/store/products/catalog/:productUuid/synchronize делает один �
 в Store и валидирует вложенный ответ `{ shopUuid, nodes }`. Категории принадлежат
 Store, не каталогу Product. `GET /v2/store/categories/:uuid` читает карточку;
 POST `/v2/store/categories` создаёт, PATCH `/:uuid` сохраняет поля и родителя
-атомарно. Body содержит name, description, parentUuid; для создания
+атомарно. Body содержит name, description, parentUuid и необязательный code; для создания
 нужен shopUuid, для правки — expectedVersion. UUID правки берётся из path.
+
+Code — сохраняемый сегмент адреса, 1–256 символов, строчные латинские буквы,
+цифры и дефисы между ними. DTO обрезает края и отклоняет null/пустой/невалидный
+код. Генерация, уникальность и сохранение при rename принадлежат Store.
+Ответы/новые события передают code; отсутствие code допускается только для
+совместимости с историческими событиями и прежней версией Store при rollout.
 
 ## Плоские фильтры Store
 
