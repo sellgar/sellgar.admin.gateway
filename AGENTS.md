@@ -196,3 +196,16 @@ BFF не рассчитывает собственный диапазон. Store
 - Способы получения — закрытые pickup/courier, читаются в shop method-settings. `/v1/fulfillment/methods` и команды CRUD справочника удалены. Включение способов в магазине и CRUD общих ПВЗ сохраняются.
 
 - Доступность ПВЗ определяется только подключением к магазину при включённом самовывозе. Глобального enabled у записи справочника нет: он удалён из модели, команд и интерфейса. Закрытие ПВЗ требует отдельного процесса и этим флагом не моделируется.
+
+## Изображение категории Store
+
+POST/PATCH /v2/store/categories поддерживают JSON и тот же multipart payload +
+image:<localId>, что Brand. Переиспользуются ImageUploadModule/Service и
+MultipartJsonInterceptor; CategoryService владеет только orchestration команды Store.
+Images[]: imageUuid для сохранённого файла, localId для нового, sortOrder.
+Отсутствие поля в PATCH сохраняет фото, [] удаляет связь. Ссылка и code сохраняются
+атомарно в Store. Файлы откатываются при ошибке загрузки/подтверждённом отказе;
+при неопределённом результате RPC новый файл не удаляется, поскольку commit мог
+состояться. Старый файл очищается только через Store outbox и File.
+HTTP/realtime CategoryEntity передаёт images[{imageUuid,fileName,sortOrder}],
+историческое отсутствие поля нормализуется в [].

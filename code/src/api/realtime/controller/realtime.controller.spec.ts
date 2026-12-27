@@ -136,7 +136,7 @@ describe(RealtimeController.name, () => {
         context,
       );
       expect(publisher.publish).toHaveBeenCalledWith(
-        expect.objectContaining({ channel: 'categories', eventType, payload: category }),
+        expect.objectContaining({ channel: 'categories', eventType, payload: { ...category, images: [] } }),
       );
       expect(channel.ack).toHaveBeenCalledWith(message);
       expect(channel.nack).not.toHaveBeenCalled();

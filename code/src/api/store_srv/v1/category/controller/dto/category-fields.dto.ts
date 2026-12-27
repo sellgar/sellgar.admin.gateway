@@ -1,7 +1,15 @@
-import { Expose, Transform } from 'class-transformer';
-import { IsString, IsUUID, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { Expose, Transform, Type } from 'class-transformer';
+import { CategoryImageDto } from './category-image.dto';
+import { IsArray, ValidateNested, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 export class CategoryFieldsDto {
+  @Expose()
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CategoryImageDto)
+  images?: CategoryImageDto[];
+
   @Expose()
   @ValidateIf((_object, value) => value !== undefined)
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
