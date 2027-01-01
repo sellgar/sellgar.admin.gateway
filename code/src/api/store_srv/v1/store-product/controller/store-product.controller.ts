@@ -17,12 +17,8 @@ export class StoreProductController {
   ) {
     return this.service.getAll(query);
   }
-  @Get(':uuid') getByUuid(
-    @Param('uuid', new ParseUUIDPipe())
-    uuid: string,
-    @Query() query: GetAllStoreProductsDto,
-  ) {
-    return this.service.getByUuid(uuid, query);
+  @Get(':uuid') getByUuid(@Param('uuid', new ParseUUIDPipe()) uuid: string) {
+    return this.service.getByUuid(uuid);
   }
   @Post() create(
     @Body()

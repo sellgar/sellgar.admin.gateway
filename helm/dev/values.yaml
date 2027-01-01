@@ -8,7 +8,6 @@ environmentFile:
     BASE_URL=https://admin.dev.sellgar.ru/api/admin
     ORIGINS=https://admin.dev.sellgar.ru
     API_FILE_SRV=http://file-service:8080
-    API_MEDIA_SRV=http://media-service:8080
     AUTH_COOKIE=admin.sid
     AUTH_COOKIE_SECURE=true
     AUTH_COOKIE_SAME_SITE=lax
@@ -25,7 +24,6 @@ environmentFile:
     AMQP_CART_SRV_COMMAND_QUEUE=cart_srv.command.queue
     AMQP_IDENTITY_SRV_COMMAND_QUEUE=identity_srv_command_queue
     AMQP_FILE_SRV_COMMAND_QUEUE=file_srv.service.queue
-    AMQP_MEDIA_SRV_COMMAND_QUEUE=media_srv.command.queue
     AMQP_ADMIN_GATEWAY_REALTIME_EVENT_QUEUE=admin_gateway.realtime.event.queue
     AMQP_ADMIN_GATEWAY_IDENTITY_SRV_EVENT_QUEUE=admin_gateway_identity_srv_event_queue
     AMQP_EVENTS_EXCHANGE=event.exchange

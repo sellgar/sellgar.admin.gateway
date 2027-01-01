@@ -23,5 +23,6 @@ describe('Store read contract', () => {
     expect((await gateway.getAll(new GetAllStoreProductsCommand())).items[0].offers).toEqual([]);
     send.mockReturnValue(of(product));
     expect((await gateway.getByUuid(product.uuid)).offers).toEqual([]);
+    expect(send).toHaveBeenLastCalledWith({ cmd: 'store.product.getByUuid' }, { uuid: product.uuid });
   });
 });

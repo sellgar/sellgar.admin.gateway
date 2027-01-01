@@ -1,4 +1,4 @@
-import { IsEnum, IsInt, IsString, IsUUID, Matches, Max, Min, ValidateIf } from 'class-validator';
+import { IsEnum, IsInt, IsString, IsIn, MaxLength, Matches, Max, Min, ValidateIf } from 'class-validator';
 
 import { PropertyOptionExtraKind } from '../../property-option-extra-kind.enum';
 import { PropertyOptionTextDisplay } from '../../property-option-text-display.enum';
@@ -27,6 +27,11 @@ export class PropertyOptionExtraDto {
   valueColor?: string;
 
   @ValidateIf((_object, value: unknown) => value !== undefined)
-  @IsUUID()
-  imageUuid?: string;
+  @IsString()
+  @MaxLength(2048)
+  imagePath?: string;
+
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsIn(['s3', 'external'])
+  imageSource?: 's3' | 'external';
 }

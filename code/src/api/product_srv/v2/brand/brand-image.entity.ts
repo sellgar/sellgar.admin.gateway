@@ -1,13 +1,15 @@
 import { Expose, Transform } from 'class-transformer';
-import { IsInt, IsString, IsUUID } from 'class-validator';
+import { IsIn, IsInt, IsString, IsUUID } from 'class-validator';
 
 export class BrandImageEntity {
+  @Expose() @IsIn(['s3', 'external']) source: 's3' | 'external';
+  @Expose() @IsString() path: string;
+
   @Expose()
   @IsUUID()
   imageUuid: string;
 
   @Expose()
-  @Transform(({ value, obj }) => value ?? obj.image?.fileName, { toClassOnly: true })
   @IsString()
   fileName: string;
 

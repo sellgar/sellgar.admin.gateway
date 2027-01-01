@@ -16,8 +16,8 @@ export class StoreProductService {
     return this.storeProductGateway.getAll(query);
   }
 
-  getByUuid(uuid: string, query: Partial<GetAllStoreProductsCommand> = {}) {
-    return this.storeProductGateway.getByUuid(uuid, query);
+  getByUuid(uuid: string) {
+    return this.storeProductGateway.getByUuid(uuid);
   }
 
   synchronizeCatalog(productUuid: string) {

@@ -96,15 +96,18 @@ Code — сохраняемый сегмент адреса, 1–256 симво�
 
 ## Плоские фильтры Store
 
-GET `/v2/store/products` и `/:uuid` принимают search, shopUuid, productUuid,
+GET `/v2/store/products` принимает search, shopUuid, productUuid,
 productStatus, productShowing, variantStatus, variantShowing, quantityMin/Max,
 reservedMin/Max, availableMin/Max. HTTP DTO строго преобразует true/false и целые
 числа; проверяет статусы, границы и min <= max. Тот же query передается в Store.
 Текстовый search — только FTS по согласованным полям, без ILIKE/LIKE.
 Списочный query также передаёт `sortBy=name|price|createdAt|updatedAt` и `sortDirection=asc|desc`;
 другие значения отклоняются. Порядок и cursor определяет Store, gateway не сортирует ответ.
-Обычные ответы исключают архив на стороне Store. Неархивный Store Product может
-содержать offers=[] после SQL-отбора; read Entity принимает пустую коллекцию.
+Списочные ответы исключают архив на стороне Store; Store Product может
+содержать offers=[] после SQL-отбора. GET `/v2/store/products/:uuid` принимает
+только UUID и передаёт `{ uuid }` в store.product.getByUuid. Он возвращает полный
+состав товара, включая архивные/скрытые варианты и все остатки. Query списка
+не применяется к получению карточки. Read Entity принимает пустую коллекцию.
 Ограничение минимум одного предложения относится к команде создания, а не к чтению.
 
 События store.category.created/updated из outbox нормализуются RealtimeController
@@ -202,10 +205,18 @@ BFF не рассчитывает собственный диапазон. Store
 POST/PATCH /v2/store/categories поддерживают JSON и тот же multipart payload +
 image:<localId>, что Brand. Переиспользуются ImageUploadModule/Service и
 MultipartJsonInterceptor; CategoryService владеет только orchestration команды Store.
-Images[]: imageUuid для сохранённого файла, localId для нового, sortOrder.
+Images[]: imageUuid/source/path/fileName для сохранённой ссылки, localId для новой загрузки, sortOrder; максимум одна запись категории.
 Отсутствие поля в PATCH сохраняет фото, [] удаляет связь. Ссылка и code сохраняются
 атомарно в Store. Файлы откатываются при ошибке загрузки/подтверждённом отказе;
 при неопределённом результате RPC новый файл не удаляется, поскольку commit мог
-состояться. Старый файл очищается только через Store outbox и File.
-HTTP/realtime CategoryEntity передаёт images[{imageUuid,fileName,sortOrder}],
+состояться. Замена связи не удаляет старый S3-объект.
+HTTP/realtime CategoryEntity передаёт images[{imageUuid,source,path,fileName,sortOrder}],
 историческое отсутствие поля нормализуется в [].
+
+## Единый File
+
+API_FILE_SRV указывает на File: загрузка, обработка image/raw, metadata и S3 принадлежат ему.
+API_MEDIA_SRV и AMQP_MEDIA_SRV_COMMAND_QUEUE не нужны. /images/:uuid обслуживает File;
+CDN остаётся публичным путём изображений. Admin ImageUploadService переиспользует FileGateway:
+один POST /internal/files вместо Media upload + file.create; rollback — только file.delete.
+File-события/проекции удалены. Сохраняются доменные source/path/fileName, новый imageUuid не равен File uuid. URL строится через CDN /files/<path> или берётся напрямую для external.

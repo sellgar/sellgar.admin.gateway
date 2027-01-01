@@ -28,8 +28,8 @@ export class StoreProductGateway {
     return resultInstance;
   }
 
-  async getByUuid(uuid: string, query: Partial<GetAllStoreProductsCommand> = {}) {
-    const message = this.storeProxy.send({ cmd: 'store.product.getByUuid' }, { uuid, query });
+  async getByUuid(uuid: string) {
+    const message = this.storeProxy.send({ cmd: 'store.product.getByUuid' }, { uuid });
 
     const result = await firstValueFrom(message);
     const resultInstance = plainToInstance(StoreProductEntity, result);

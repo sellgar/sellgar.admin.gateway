@@ -7,7 +7,7 @@ import { StoreProductService } from '../service/store-product.service';
 describe('Store query HTTP contract', () => {
   let app: INestApplication;
   const getAll = jest.fn((query) => query);
-  const getByUuid = jest.fn((_uuid, query) => query);
+  const getByUuid = jest.fn((uuid) => ({ uuid }));
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [StoreProductController],
@@ -36,12 +36,12 @@ describe('Store query HTTP contract', () => {
       availableMax: 0,
     });
   });
-  it('passes the same filters to the detail read', async () => {
+  it('reads admin detail by UUID without applying list filters', async () => {
     const uuid = '3012a751-2bbc-4300-a8f3-8dc744f7daf7';
     await request(app.getHttpServer())
       .get(`/v2/store/products/${uuid}?variantShowing=false&availableMax=0`)
       .expect(200);
-    expect(getByUuid).toHaveBeenCalledWith(uuid, expect.objectContaining({ variantShowing: false, availableMax: 0 }));
+    expect(getByUuid).toHaveBeenCalledWith(uuid);
   });
   it.each(['name', 'price', 'createdAt', 'updatedAt'])(
     'passes both directions of %s sorting with the search and cursor',
