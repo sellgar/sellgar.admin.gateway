@@ -1,0 +1,31 @@
+replicas: 1
+ingress:
+  host: admin.stage.sellgar.ru
+  tlsSecretName: sellgar-stage-tls
+environmentFile:
+  data: |
+    PORT=8080
+    DATABASE_HOST=postgresql-rw
+    DATABASE_PORT=5432
+    DATABASE_DATABASE_NAME=admin_gw
+    BASE_URL=https://admin.stage.sellgar.ru/api/admin
+    ORIGINS=https://admin.stage.sellgar.ru
+    API_FILE_SRV=http://file-service:8080
+    AUTH_COOKIE=admin.sid
+    AUTH_COOKIE_SECURE=true
+    AUTH_COOKIE_SAME_SITE=lax
+    AUTH_COOKIE_PATH=/
+    SOCKET_TICKET_AUDIENCE=realtime
+    SOCKET_TICKET_TTL_SECONDS=60
+    AMQP_PORT=5672
+    AMQP_HOSTNAME=rabbitmq
+    AMQP_PRODUCT_SRV_COMMAND_QUEUE=product.commands
+    AMQP_SHOP_SRV_COMMAND_QUEUE=shop_srv.command.queue
+    AMQP_STORE_SRV_COMMAND_QUEUE=store_srv.command.queue
+    AMQP_ORDER_SRV_COMMAND_QUEUE=order_srv.command.queue
+    AMQP_FULFILLMENT_SRV_COMMAND_QUEUE=fulfillment_srv.command.queue
+    AMQP_CART_SRV_COMMAND_QUEUE=cart_srv.command.queue
+    AMQP_IDENTITY_SRV_COMMAND_QUEUE=identity_srv_command_queue
+    AMQP_FILE_SRV_COMMAND_QUEUE=file_srv.service.queue
+    AMQP_ADMIN_GATEWAY_REALTIME_EVENT_QUEUE=admin_gateway.realtime.event.queue
+    AMQP_EVENTS_EXCHANGE=event.exchange
