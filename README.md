@@ -244,6 +244,6 @@ x-delivery-limit=-1, quorum errors и DLX policy at-least-once/reject-publish.
 Ошибка оставляет запись pending и переносит повтор в конец; processing/dead/лимита попыток нет.
 Автоматической очистки завершённых записей нет. /health проверяет новые таблицы БД.
 
-Dockerfile собирает общую библиотеку; Helm и CI/CD
-переведены на новые зависимости и миграции по отдельному указанию пользователя.
-Эту версию нельзя считать готовой к деплою до отдельной доработки delivery-конфигурации.
+Dockerfile собирает общую библиотеку. CI применяет отдельный migration image
+до запуска приложения. До первой доставки необходимы собственная БД/Secret
+и quorum/SAC topology; порядок описан в infrastructure/docs/unified-messaging.md.
