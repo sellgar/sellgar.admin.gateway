@@ -14,7 +14,7 @@ Gateway отвечает за:
 - вызовы `identity.service` и `product.service` через RabbitMQ;
 - вызовы `file.service` по HTTP.
 
-Gateway не должен владеть доменной логикой сервисов, базами данных, MinIO storage, RabbitMQ installation scripts или общей dev-инфрой workspace.
+Gateway не должен владеть доменной логикой сервисов, доменными базами данных, MinIO storage, RabbitMQ installation scripts или общей dev-инфрой workspace.
 
 ## Downstream services
 
@@ -183,7 +183,7 @@ deploy — на общем organization runner в dev VM.
 Argo CD продолжает управлять платформой, но не этим приложением.
 
 Docker targets: `application`, `tests`.
-Миграционного образа и миграционной job у этого приложения нет.
+Отдельный migration image применяется job migrate до запуска приложения.
 
 Настройки среды хранятся в `helm/dev/values.yaml`, Secret refs — в
 `helm/values.app.yaml`. Версионный immutable ConfigMap монтируется через
@@ -217,3 +217,33 @@ Store генерирует его при создании без code и сох�
 Код уникален среди соседей магазина; дубль — 409. Карточка и дерево возвращают
 code. Старые category events без code продолжают приниматься. Порядок доставки:
 сначала миграция/приложение Store, затем Gateway. UUID и существующие URL не меняются.
+
+## Локальный единый inbox/outbox
+
+Gateway использует @sellgar/outbox из library/sellgar.outbox.library. Собственная БД — `admin_gw`;
+подключение задают DATABASE_HOST/PORT/USERNAME/PASSWORD/DATABASE_DATABASE_NAME.
+`src/database.options.ts` задаёт подключение runtime и migration CLI; synchronize=false.
+Миграция UnifiedInboxOutbox1798895000000 создаёт inbox_event/outbox_event с тем же
+контрактом, что у доменных сервисов. Миграции применяются до запуска приложения:
+
+```sh
+yarn build:deployment
+yarn migration:show
+yarn migration:run
+yarn start:prod
+```
+
+При приватном env-файле вне пакета параметры нужно передать в окружение процесса CLI.
+RabbitMQ topology готовится отдельно: durable quorum ingress, single active consumer,
+x-delivery-limit=-1, quorum errors и DLX policy at-least-once/reject-publish.
+Приложение проверяет атрибуты очереди и регистрирует только типы InboxHandlerRegistry.
+В bootstrap нет отдельного amqplib-соединения для создания topology.
+Приём, выполнение и публикация принадлежат общей библиотеке. Обработчик нормализации
+работает только с переданным EntityManager; не выполняет RPC и не публикует напрямую.
+На весь gateway одна попытка inbox и одна независимая попытка outbox среди всех реплик.
+Ошибка оставляет запись pending и переносит повтор в конец; processing/dead/лимита попыток нет.
+Автоматической очистки завершённых записей нет. /health проверяет новые таблицы БД.
+
+Dockerfile собирает общую библиотеку; Helm и CI/CD
+переведены на новые зависимости и миграции по отдельному указанию пользователя.
+Эту версию нельзя считать готовой к деплою до отдельной доработки delivery-конфигурации.

@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsISO8601, IsObject, IsString, IsUUID, Min } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, IsObject, IsString, IsUUID } from 'class-validator';
 
 export class StoreProductChangedEventDto {
   @IsUUID()
@@ -13,16 +13,6 @@ export class StoreProductChangedEventDto {
 
   @IsString()
   producer: string;
-
-  @IsIn(['store_product'])
-  aggregateType: 'store_product';
-
-  @IsUUID()
-  aggregateUuid: string;
-
-  @IsInt()
-  @Min(1)
-  aggregateVersion: number;
 
   @IsISO8601()
   occurredAt: string;

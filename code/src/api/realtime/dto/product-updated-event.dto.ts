@@ -14,16 +14,6 @@ export class ProductUpdatedEventDto {
   @IsString()
   producer: string;
 
-  @IsIn(['product'])
-  aggregateType: 'product';
-
-  @IsUUID()
-  aggregateId: string;
-
-  @IsInt()
-  @Min(1)
-  aggregateVersion: number;
-
   @IsISO8601()
   occurredAt: string;
 

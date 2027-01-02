@@ -2,13 +2,14 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 
-import { RealtimeController } from './controller/realtime.controller';
+import { RealtimeHandler } from './controller/realtime.handler';
+import { MessagingModule } from '@sellgar/outbox';
 import { REALTIME_EVENT_SERVICE } from './realtime.constants';
-import { RealtimePublisherService } from './service/realtime-publisher.service';
 
 @Module({
   imports: [
     ClientsModule.registerAsync({
+      isGlobal: true,
       clients: [
         {
           name: REALTIME_EVENT_SERVICE,
@@ -39,8 +40,8 @@ import { RealtimePublisherService } from './service/realtime-publisher.service';
         },
       ],
     }),
+    MessagingModule.forRoot({ producer: 'admin_gw', eventClientToken: REALTIME_EVENT_SERVICE }),
   ],
-  controllers: [RealtimeController],
-  providers: [RealtimePublisherService],
+  providers: [RealtimeHandler],
 })
 export class RealtimeModule {}

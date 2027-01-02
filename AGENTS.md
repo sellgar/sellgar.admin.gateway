@@ -20,8 +20,7 @@ cookie/session auth, CORS, guards и общий exception filter.
 - `code/src/api/cart_srv/v1` - отдельная ветка просмотра и изменения состава корзин;
   `ApiCartV1Module`, `CART_COMMAND_SERVICE`, очередь `AMQP_CART_SRV_COMMAND_QUEUE`.
 - `code/src/api/realtime` - преобразование доменных events в единый
-  `realtime.delivery.requested.v1`; payload собирается через тот же admin
-  read-model composer, что использует HTTP.
+  `realtime.delivery.requested.v1`; payload нормализуется из доменного события, без RPC; запись уведомления присоединяется к транзакции общего inbox.
 - `code/src/api/file_srv/v1` - admin-доступ к файловому сервису.
 - `code/src/common` - только общая инфраструктура gateway, сейчас exception filter.
 
@@ -110,7 +109,7 @@ reservedMin/Max, availableMin/Max. HTTP DTO строго преобразует 
 не применяется к получению карточки. Read Entity принимает пустую коллекцию.
 Ограничение минимум одного предложения относится к команде создания, а не к чтению.
 
-События store.category.created/updated из outbox нормализуются RealtimeController
+События store.category.created/updated из outbox нормализуются RealtimeHandler
 в CategoryEntity и delivery channel categories с исходным eventUuid.
 
 ## Категории товара Store
@@ -150,7 +149,7 @@ BFF не рассчитывает собственный диапазон. Store
 ## Контракт CI/CD
 
 - Отдельный Docker target `tests` и job `unit` обязательны; сборка и деплой зависят от успешных юнит-тестов.
-- Миграционного образа и job нет.
+- Отдельный migration image применяется job migrate до приложения.
 - CI/CD и конфигурация описаны в разделе «CI и доставка» README. Python/smoke wrappers удалены; команды Helm/kubectl видны в общих workflows.
 
 ## Заказы
@@ -220,3 +219,13 @@ API_MEDIA_SRV и AMQP_MEDIA_SRV_COMMAND_QUEUE не нужны. /images/:uuid о�
 CDN остаётся публичным путём изображений. Admin ImageUploadService переиспользует FileGateway:
 один POST /internal/files вместо Media upload + file.create; rollback — только file.delete.
 File-события/проекции удалены. Сохраняются доменные source/path/fileName, новый imageUuid не равен File uuid. URL строится через CDN /files/<path> или берётся напрямую для external.
+
+## Текущая унификация messaging
+
+Общий @sellgar/outbox владеет приёмом, повторами, блокировками и публикацией.
+Gateway владеет своей БД admin_gw, миграцией src/migrations/1798895000000-unified-inbox-outbox.ts
+и нормализацией payload. Сохранение уведомления выполняется в переданном EntityManager.
+HTTP-модули не зависят от фонового realtime-модуля. Миграции применяются до старта.
+CI собирает общую библиотеку; миграционный образ применяется до приложения.
+Текущий Socket gateway предназначен для Admin; отдельный Client Socket — будущая задача.
+Существующий приватный Cart-transport сохранён без расширения.

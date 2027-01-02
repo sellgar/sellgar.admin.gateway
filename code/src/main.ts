@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { ValidationPipe, Logger } from '@nestjs/common';
-import { Transport, MicroserviceOptions } from '@nestjs/microservices';
+import { InboxHandlerRegistry, InboxReceiver, InboxRmqServer } from '@sellgar/outbox';
 import cookieParser from 'cookie-parser';
 
 import { AllExceptionsFilter } from './common/exceptions/all-exception.filter';
@@ -29,61 +29,31 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  app.connectMicroservice<MicroserviceOptions>({
-    transport: Transport.RMQ,
-    options: {
-      urls: [
-        {
-          port: config.getOrThrow<number>('AMQP_PORT'),
-          hostname: config.getOrThrow<string>('AMQP_HOSTNAME'),
-          username: config.getOrThrow<string>('AMQP_USERNAME'),
-          password: config.getOrThrow<string>('AMQP_PASSWORD'),
-        },
-      ],
-      wildcards: true,
-      persistent: true,
-      prefetchCount: 1,
-      queue: config.getOrThrow<string>('AMQP_ADMIN_GATEWAY_IDENTITY_SRV_EVENT_QUEUE'),
-      queueOptions: {
-        durable: true,
+  app.connectMicroservice({
+    strategy: new InboxRmqServer(
+      {
+        urls: [
+          {
+            hostname: config.getOrThrow<string>('AMQP_HOSTNAME'),
+            port: config.getOrThrow<number>('AMQP_PORT'),
+            username: config.getOrThrow<string>('AMQP_USERNAME'),
+            password: config.getOrThrow<string>('AMQP_PASSWORD'),
+          },
+        ],
+        queue: config.getOrThrow<string>('AMQP_ADMIN_GATEWAY_REALTIME_EVENT_QUEUE'),
+        exchange: config.getOrThrow<string>('AMQP_EVENTS_EXCHANGE'),
+        persistent: true,
       },
-      exchange: config.getOrThrow<string>('AMQP_IDENTITY_SRV_EXCHANGE'),
-      exchangeType: 'topic',
-    },
+      app.get(InboxReceiver),
+      app.get(InboxHandlerRegistry),
+    ),
   });
 
-  app.connectMicroservice<MicroserviceOptions>({
-    transport: Transport.RMQ,
-    options: {
-      urls: [
-        {
-          port: config.getOrThrow<number>('AMQP_PORT'),
-          hostname: config.getOrThrow<string>('AMQP_HOSTNAME'),
-          username: config.getOrThrow<string>('AMQP_USERNAME'),
-          password: config.getOrThrow<string>('AMQP_PASSWORD'),
-        },
-      ],
-      wildcards: true,
-      persistent: true,
-      noAck: false,
-      prefetchCount: 1,
-      queue: config.get<string>(
-        'AMQP_ADMIN_GATEWAY_REALTIME_EVENT_QUEUE',
-        'admin_gateway.realtime.event.queue',
-      ),
-      queueOptions: {
-        durable: true,
-      },
-      exchange: config.get<string>('AMQP_EVENTS_EXCHANGE', 'event.exchange'),
-      exchangeType: 'topic',
-    },
-  });
-
-  const port = config.getOrThrow<number>('PORT');
-
+  app.enableShutdownHooks();
+  await app.init();
   await app.startAllMicroservices();
-  await app.listen(port, () => {
-    logger.log('Service has been started on port ' + port);
+  await app.listen(config.getOrThrow<number>('PORT'), () => {
+    logger.log('Service has been started on port ' + config.getOrThrow<number>('PORT'));
   });
 }
 

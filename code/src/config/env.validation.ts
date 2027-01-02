@@ -1,6 +1,10 @@
 type EnvConfig = Record<string, unknown>;
 
 const requiredStringKeys = [
+  'DATABASE_HOST',
+  'DATABASE_USERNAME',
+  'DATABASE_PASSWORD',
+  'DATABASE_DATABASE_NAME',
   'ORIGINS',
   'API_FILE_SRV',
   'AUTH_COOKIE',
@@ -14,12 +18,10 @@ const requiredStringKeys = [
   'AMQP_IDENTITY_SRV_COMMAND_QUEUE',
   'AMQP_FILE_SRV_COMMAND_QUEUE',
   'AMQP_ADMIN_GATEWAY_REALTIME_EVENT_QUEUE',
-  'AMQP_ADMIN_GATEWAY_IDENTITY_SRV_EVENT_QUEUE',
   'AMQP_EVENTS_EXCHANGE',
-  'AMQP_IDENTITY_SRV_EXCHANGE',
 ];
 
-const requiredNumberKeys = ['PORT', 'AMQP_PORT'];
+const requiredNumberKeys = ['PORT', 'AMQP_PORT', 'DATABASE_PORT'];
 
 const requiredBooleanKeys = ['AUTH_COOKIE_SECURE'];
 

@@ -1,3 +1,5 @@
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { databaseOptions } from './database.options';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from './api/health/health.module';
@@ -16,6 +18,7 @@ import { IdentitySrvModule } from '@/api/identity_srv/identity-srv.module';
 
 @Module({
   imports: [
+    TypeOrmModule.forRootAsync({ useFactory: () => databaseOptions(process.env) }),
     HealthModule,
     IdentitySrvModule,
     ApiProductV2Module,

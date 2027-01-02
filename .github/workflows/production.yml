@@ -24,11 +24,11 @@ jobs:
     uses: sellgar/sellgar.infrastructure/.github/workflows/validate-release.yml@delivery-v0.7.0
     with:
       release_tag: ${{ inputs.release_tag }}
-      migrations: false
+      migrations: true
 
   delivery:
     needs: validate
-    uses: sellgar/sellgar.infrastructure/.github/workflows/deploy-application.yml@delivery-v0.7.0
+    uses: sellgar/sellgar.infrastructure/.github/workflows/deliver-service.yml@delivery-v0.7.0
     with:
       environment: prod
       namespace: sellgar-prod
@@ -36,6 +36,7 @@ jobs:
       source-revision: ${{ needs.validate.outputs.source }}
       chart-revision: ${{ needs.validate.outputs.chart }}
       image-digest: ${{ needs.validate.outputs.image }}
+      migration-image-digest: ${{ needs.validate.outputs.migration }}
 
   back-merge:
     needs: delivery

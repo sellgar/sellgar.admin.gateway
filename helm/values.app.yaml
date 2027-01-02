@@ -4,6 +4,16 @@ imagePullSecrets:
 - name: ghcr-pull
 applicationPort: 8080
 env:
+  DATABASE_USERNAME:
+    valueFrom:
+      secretKeyRef:
+        name: admin-gateway-database
+        key: username
+  DATABASE_PASSWORD:
+    valueFrom:
+      secretKeyRef:
+        name: admin-gateway-database
+        key: password
   AMQP_USERNAME:
     valueFrom:
       secretKeyRef:
@@ -65,3 +75,21 @@ environmentFile:
   enabled: true
   filename: .env
   mountPath: /app/.env
+migration:
+  enabled: false
+  image:
+    repository: ghcr.io/sellgar/sellgar.admin.gateway
+  env:
+    DATABASE_USERNAME:
+      valueFrom:
+        secretKeyRef:
+          name: admin-gateway-database
+          key: username
+    DATABASE_PASSWORD:
+      valueFrom:
+        secretKeyRef:
+          name: admin-gateway-database
+          key: password
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400

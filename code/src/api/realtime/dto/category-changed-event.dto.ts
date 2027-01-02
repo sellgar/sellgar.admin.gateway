@@ -14,16 +14,6 @@ export class CategoryChangedEventDto {
   @IsString()
   producer: string;
 
-  @IsIn(['category'])
-  aggregateType: 'category';
-
-  @IsUUID()
-  aggregateUuid: string;
-
-  @IsInt()
-  @Min(1)
-  aggregateVersion: number;
-
   @IsISO8601()
   occurredAt: string;
 

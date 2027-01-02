@@ -5,6 +5,9 @@ ingress:
 environmentFile:
   data: |
     PORT=8080
+    DATABASE_HOST=postgresql-rw
+    DATABASE_PORT=5432
+    DATABASE_DATABASE_NAME=admin_gw
     BASE_URL=https://admin.dev.sellgar.ru/api/admin
     ORIGINS=https://admin.dev.sellgar.ru
     API_FILE_SRV=http://file-service:8080
@@ -25,6 +28,4 @@ environmentFile:
     AMQP_IDENTITY_SRV_COMMAND_QUEUE=identity_srv_command_queue
     AMQP_FILE_SRV_COMMAND_QUEUE=file_srv.service.queue
     AMQP_ADMIN_GATEWAY_REALTIME_EVENT_QUEUE=admin_gateway.realtime.event.queue
-    AMQP_ADMIN_GATEWAY_IDENTITY_SRV_EVENT_QUEUE=admin_gateway_identity_srv_event_queue
     AMQP_EVENTS_EXCHANGE=event.exchange
-    AMQP_IDENTITY_SRV_EXCHANGE=identity_srv_exchange

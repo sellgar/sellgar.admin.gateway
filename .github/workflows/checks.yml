@@ -31,5 +31,5 @@ jobs:
       SUBMODULES_READ_TOKEN: ${{ secrets.SUBMODULES_READ_TOKEN }}
     with:
       release-name: admin-gateway
-      migrations: false
+      migrations: true
       publish: ${{ github.event_name == 'push' }}
