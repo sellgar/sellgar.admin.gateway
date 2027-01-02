@@ -80,12 +80,11 @@ POST /v2/store/products/catalog/:productUuid/synchronize делает один �
 
 ## Категории Store
 
-`GET /v2/store/categories/tree?shopUuid=<uuid>` передаёт `store.category.getTree`
-в Store и валидирует вложенный ответ `{ shopUuid, nodes }`. Категории принадлежат
-Store, не каталогу Product. `GET /v2/store/categories/:uuid` читает карточку;
-POST `/v2/store/categories` создаёт, PATCH `/:uuid` сохраняет поля и родителя
-атомарно. Body содержит name, description, parentUuid и необязательный code; для создания
-нужен shopUuid, для правки — expectedVersion. UUID правки берётся из path.
+`GET /v2/store/categories/tree` передаёт `store.category.getTree {}`
+в Store и валидирует `{ nodes }`. Категории — общее дерево Store, без shopUuid.
+`GET /v2/store/categories/:uuid` читает карточку; POST создаёт, PATCH /:uuid
+сохраняет поля и родителя атомарно. Body: name, description, parentUuid,
+необязательные code/images; правка требует expectedVersion. UUID берётся из path.
 
 Code — сохраняемый сегмент адреса, 1–256 символов, строчные латинские буквы,
 цифры и дефисы между ними. DTO обрезает края и отклоняет null/пустой/невалидный
@@ -114,9 +113,9 @@ reservedMin/Max, availableMin/Max. HTTP DTO строго преобразует 
 
 ## Категории товара Store
 
-- Store Product связан с несколькими конечными категориями своего магазина.
+- Store Product связан с несколькими конечными категориями общего дерева.
 - categoryUuids в create/update задаёт полный набор; [] очищает, отсутствие поля в PATCH сохраняет привязки.
-- Все изменения, версия и outbox фиксируются одной транзакцией. Чужие категории, ветви и дубли отклоняются.
+- Все изменения, версия и outbox фиксируются одной транзакцией. Отсутствующие категории, ветви и дубли отклоняются.
 
 ## Корзины
 
@@ -229,3 +228,5 @@ HTTP-модули не зависят от фонового realtime-модул�
 CI собирает общую библиотеку; миграционный образ применяется до приложения.
 Текущий Socket gateway предназначен для Admin; отдельный Client Socket — будущая задача.
 Существующий приватный Cart-transport сохранён без расширения.
+
+- Новые category events schemaVersion=3 не содержат shopUuid. Накопленные v2 также принимаются; HTTP/realtime публикуют общий контракт без магазина.

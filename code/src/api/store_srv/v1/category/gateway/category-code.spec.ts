@@ -14,7 +14,7 @@ describe('Category code gateway contract', () => {
   const category = {
     ...fields,
     uuid,
-    shopUuid: uuid,
+
     version: 1,
     sortOrder: 0,
     createdAt: '2026-12-27T00:00:00.000Z',
@@ -25,10 +25,10 @@ describe('Category code gateway contract', () => {
   it('passes explicit codes through create/update and preserves the read model', async () => {
     const send = jest.fn().mockReturnValue(of(category));
     const gateway = new CategoryGateway({ send } as never);
-    expect((await gateway.create({ ...fields, shopUuid: uuid, code: 'kategoriya' })).code).toBe('kategoriya');
+    expect((await gateway.create({ ...fields, code: 'kategoriya' })).code).toBe('kategoriya');
     expect(send).toHaveBeenLastCalledWith(
       { cmd: 'store.category.create' },
-      expect.objectContaining({ code: 'kategoriya', shopUuid: uuid }),
+      expect.objectContaining({ code: 'kategoriya' }),
     );
     expect((await gateway.update(uuid, { ...fields, expectedVersion: 1, code: 'new-code' })).code).toBe('kategoriya');
     expect(send).toHaveBeenLastCalledWith(

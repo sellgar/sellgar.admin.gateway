@@ -39,10 +39,6 @@ export class CategoryEntity {
   version: number;
 
   @Expose()
-  @IsUUID()
-  shopUuid: string;
-
-  @Expose()
   @ValidateIf((_object, value) => value !== null)
   @IsUUID()
   parentUuid: string | null;

@@ -47,7 +47,6 @@ describe('Admin durable notifications', () => {
       const category = {
         uuid: '5b7e713c-f6c6-4450-b1dc-767a7458bf55',
         version: 2,
-        shopUuid: '1d932a09-5015-4688-a50e-03822fdeb37c',
         parentUuid: null,
         code: 'tea',
         name: 'Чай',
@@ -60,7 +59,7 @@ describe('Admin durable notifications', () => {
       const event = {
         eventUuid: '5a943eb6-4d4f-4c11-9962-08cf45e1697e',
         eventType,
-        schemaVersion: 2,
+        schemaVersion: 3,
         producer: 'store_srv',
         occurredAt: category.updatedAt,
         payload: category,

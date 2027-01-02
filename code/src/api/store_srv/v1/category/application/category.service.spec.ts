@@ -4,7 +4,7 @@ import { CategoryService } from './category.service';
 describe('Category image upload orchestration', () => {
   const uuid = '4b4f8ced-78c1-41ed-80cc-901d540a0ba7';
   const imageUuid = '16b16fc6-d252-4846-8840-c9241749711e';
-  const input = { shopUuid: uuid, parentUuid: null, name: 'Категория', description: null };
+  const input = { parentUuid: null, name: 'Категория', description: null };
   const fixture = () => {
     const categories = { create: jest.fn().mockResolvedValue({ uuid }), update: jest.fn().mockResolvedValue({ uuid }) };
     const uploads = { resolve: jest.fn().mockResolvedValue([{ imageUuid, sortOrder: 0 }]), rollback: jest.fn() };

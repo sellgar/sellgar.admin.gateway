@@ -21,7 +21,7 @@ Gateway не должен владеть доменной логикой сер�
 Для полноценного локального запуска нужны:
 
 - `sellgar.identity.service` - auth/session/user/profile/role/token контракты;
-- `sellgar.product.service` - product/catalog/property/category/variant контракты;
+- `sellgar.product.service` - product/catalog/property/variant контракты;
 - `sellgar.shop.service` - shop/channel контракты;
 - `sellgar.store.service` - store product, offer, price, currency и inventory контракты;
 - `sellgar.cart.service` - административный просмотр корзин и изменение их состава;
@@ -214,7 +214,9 @@ gateway его не получает. OFFSET отклоняется. Колле�
 POST `/v2/store/categories` и PATCH `/v2/store/categories/:uuid` принимают
 необязательный `code` (1–256 символов, `^[a-z0-9]+(-[a-z0-9]+)*$`, trim).
 Store генерирует его при создании без code и сохраняет при правке без code.
-Код уникален среди соседей магазина; дубль — 409. Карточка и дерево возвращают
+Категории общие для всех магазинов; code уникален среди соседей дерева, дубль — 409.
+GET `/v2/store/categories/tree` не принимает магазин; create и read Entity не содержат shopUuid.
+Category events v3 не содержат магазина; накопленные v2 принимаются без публикации старого shopUuid. Карточка и дерево возвращают
 code. Старые category events без code продолжают приниматься. Порядок доставки:
 сначала миграция/приложение Store, затем Gateway. UUID и существующие URL не меняются.
 

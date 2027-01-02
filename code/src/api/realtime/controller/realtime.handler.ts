@@ -105,7 +105,7 @@ export class RealtimeHandler implements InboxHandler, OnModuleInit {
   private async category(input: EventEnvelope): Promise<DeliveryRequestDto> {
     const event = plainToInstance(CategoryChangedEventDto, input);
     await this.validateInput(event);
-    if (event.producer !== 'store_srv' || event.schemaVersion !== 2)
+    if (event.producer !== 'store_srv' || ![2, 3].includes(event.schemaVersion))
       throw new EventContractError('Unsupported Category event');
     const category = plainToInstance(CategoryEntity, event.payload, { excludeExtraneousValues: true });
     await this.validateInput(category);

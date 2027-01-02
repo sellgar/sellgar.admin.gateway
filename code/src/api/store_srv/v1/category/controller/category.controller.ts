@@ -8,7 +8,6 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
-  Query,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
@@ -18,7 +17,6 @@ import { UploadedFile } from '../../../../product_srv/v2/shared/application/uplo
 import { MultipartJsonInterceptor } from '../../../../product_srv/v2/shared/presentation/multipart-json.interceptor';
 import { CategoryService } from '../application/category.service';
 import { CategoryGateway } from '../gateway/category.gateway';
-import { GetCategoryTreeDto } from './dto/get-category-tree.dto';
 
 @Controller('v2/store/categories')
 export class CategoryController {
@@ -44,8 +42,8 @@ export class CategoryController {
   }
 
   @Get('tree')
-  getTree(@Query() query: GetCategoryTreeDto) {
-    return this.gateway.getTree(query.shopUuid);
+  getTree() {
+    return this.gateway.getTree();
   }
   @Get(':uuid')
   getByUuid(@Param('uuid', ParseUUIDPipe) uuid: string) {

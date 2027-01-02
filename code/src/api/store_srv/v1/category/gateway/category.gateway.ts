@@ -14,8 +14,8 @@ import { CategoryTreeEntity } from '../entity/category-tree.entity';
 export class CategoryGateway {
   constructor(@Inject('STORE_COMMAND_SERVICE') private readonly client: ClientProxy) {}
 
-  getTree(shopUuid: string): Promise<CategoryTreeEntity> {
-    return this.request('store.category.getTree', { shopUuid }, CategoryTreeEntity);
+  getTree(): Promise<CategoryTreeEntity> {
+    return this.request('store.category.getTree', {}, CategoryTreeEntity);
   }
 
   getByUuid(uuid: string): Promise<CategoryEntity> {
